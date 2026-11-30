@@ -2446,7 +2446,7 @@
     const weekly = new Map(); // `${year}|${key}|${week}` -> { t, year, week, pf, games: [] }
     const matchups = []; // { t: winner, opp, year, week, pf, pa, margin, link }
     for (const s of seasons) {
-      for (const [week, a, sa, b, sb, hash] of s.games.games) {
+      for (const [week, a, sa, b, sb, hash, pa, pb] of s.games.games) {
         const inLeague = hash.includes('/matchups');
         const pair = [[a, sa, b, sb], [b, sb, a, sa]];
         for (const [me, pf, opp, pa] of b === 'median' ? pair.slice(0, 1) : pair) {
@@ -2464,8 +2464,8 @@
         }
         // Head-to-head games once each, winner first (not 2023's games against the median)
         if (b !== 'median') {
-          const [win, lose, ws, ls] = sa >= sb ? [a, b, sa, sb] : [b, a, sb, sa];
-          matchups.push({ t: team(s.year, win), opp: team(s.year, lose), year: s.year, week, pf: ws, pa: ls, margin: Math.round((ws - ls) * 100) / 100, link: link(s.year, hash) });
+          const [win, lose, ws, ls, wp, lp] = sa >= sb ? [a, b, sa, sb, pa, pb] : [b, a, sb, sa, pb, pa];
+          matchups.push({ t: team(s.year, win), opp: team(s.year, lose), year: s.year, week, pf: ws, pa: ls, margin: Math.round((ws - ls) * 100) / 100, link: link(s.year, hash), proj: [wp, lp] });
         }
       }
     }
@@ -2486,6 +2486,14 @@
     const gameRow = (x) => ({
       t: x.t, when: when(x), value: f2(x.margin), link: x.link,
       note: `${x.margin ? 'Beat' : 'Tied'} ${esc(x.opp.owner)} ${f2(x.pf)}–${f2(x.pa)}`,
+    });
+    // Upsets: the winner's chance before kickoff, from both starting lineups' ESPN projections, as the matchup
+    // cards work out win probability (ESPN.winProb). Ties and games without projections are left out.
+    const upsets = matchups.filter((x) => x.margin > 0 && x.proj[0] > 0 && x.proj[1] > 0)
+      .map((x) => ({ ...x, chance: ESPN.winProb({ score: 0, proj: x.proj[0] }, { score: 0, proj: x.proj[1] }, false) }));
+    const upsetRow = (x) => ({
+      t: x.t, when: when(x), value: `${(x.chance * 100).toFixed(1)}%`, link: x.link,
+      note: `Beat ${esc(x.opp.owner)} ${f2(x.pf)}–${f2(x.pa)} · projected ${f1(x.proj[0])}–${f1(x.proj[1])}`,
     });
     const scoreRow = (x) => ({ t: x.t, when: `${when(x)}${x.label ? ` · ${esc(x.label)}` : ''}`, value: f2(x.pf), link: x.link });
     const top = (list, n, val, dir) => list.slice().sort((a, b) => (dir === 'asc' ? val(a) - val(b) : val(b) - val(a))).slice(0, n);
@@ -2598,6 +2606,7 @@
       ['Longest losing streaks', 10, top(streaks.L, 10, (x) => x.n).map(streakRow), 'Streak'],
       ['Biggest blowouts', 30, top(matchups, 30, (x) => x.margin).map(gameRow), 'Margin'],
       ['Closest games', 30, top(matchups, 30, (x) => x.margin, 'asc').map(gameRow), 'Margin'],
+      ['Biggest upsets', 30, top(upsets, 30, (x) => x.chance, 'asc').map(upsetRow), 'Win chance'],
     ];
 
     // Ranks share a number on an exact tie (1, 2, 2, 4).
@@ -2636,7 +2645,7 @@
     body().innerHTML = `
       <p class="pw-status">All-time records from ${first} on. Tap a list to open it.</p>
       <div class="rec-list">${sections.map(table).join('')}</div>
-      <p class="fineprint">Single-week scores, game lists and streaks use ESPN's scores and include the ${SEASON} season's finished weeks; single-week scores also count past seasons' playoff games. Season records, PF and PA are from finished seasons, as League History shows them; PA counts every opponent, in-league and cross-league. Streaks run within one season. In a 1-1 week, the result that continues a streak counts first, so the week adds one to the streak before ending it; a tie ends a streak. Luck is a finished season's actual wins minus expected wins, as each season's Luck Index has it: expected wins are the team's all-play win rate (its score each week against every other team's) times its games played, in-league and cross-league. ${history.seasons[2023] ? 'In 2023, a team on bye played the week’s median, and those games count, except in blowouts and closest games, which are head-to-head games only.' : ''}</p>`;
+      <p class="fineprint">Single-week scores, game lists and streaks use ESPN's scores and include the ${SEASON} season's finished weeks; single-week scores also count past seasons' playoff games. Season records, PF and PA are from finished seasons, as League History shows them; PA counts every opponent, in-league and cross-league. Biggest upsets ranks winners by their chance to win before kickoff, worked out from both starting lineups' ESPN projections the way the matchup cards do (2023's Week 1 has no usable projections, so its games are left out). Streaks run within one season. In a 1-1 week, the result that continues a streak counts first, so the week adds one to the streak before ending it; a tie ends a streak. Luck is a finished season's actual wins minus expected wins, as each season's Luck Index has it: expected wins are the team's all-play win rate (its score each week against every other team's) times its games played, in-league and cross-league. ${history.seasons[2023] ? 'In 2023, a team on bye played the week’s median, and those games count, except in blowouts and closest games, which are head-to-head games only.' : ''}</p>`;
   }
 
   function placeholderPanel(art, kicker, title) {

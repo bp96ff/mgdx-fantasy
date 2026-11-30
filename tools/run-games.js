@@ -7,7 +7,9 @@
 //   node tools/run-games.js
 //
 // games.json: { season, teams: { key: [team name, owner] },
-//   games: [[week, keyA, scoreA, keyB, scoreB, link]] }   keyB is "median" for a game against the week's median.
+//   games: [[week, keyA, scoreA, keyB, scoreB, link, projA, projB]] }   keyB is "median" for a game against the
+//   week's median. projA/projB: each team's starting lineup's ESPN projection for the week (what its starters
+//   were projected to score), for the Biggest upsets list; null when ESPN has no lineup for the team.
 const fs = require('fs');
 const path = require('path');
 require('./fetch-retry');
@@ -17,6 +19,7 @@ const { MGDX, SEASON_DATA, THIS_WEEK, dataDir } = loadSite(['js/espn.js', 'js/sh
 const OUTPUT = path.join(dataDir, 'games.json');
 const LAST_REGULAR_WEEK = MGDX.ARCHIVE ? MGDX.ARCHIVE.lastWeek : 14;
 const two = (n) => Math.round(n * 100) / 100;
+const projected = (side) => (side.lineup ? two(side.lineup.starters.reduce((sum, p) => sum + (p.proj || 0), 0)) : null);
 
 async function main() {
   const leagues = await SEASON_DATA.loadAllLeagues();
@@ -48,7 +51,12 @@ async function main() {
       break;
     }
     const key = (s) => `${s.league.slug}:${s.team.id}`;
-    for (const g of data.games) games.push([week, key(g.a), two(g.a.score), key(g.b), two(g.b.score), g.link]);
+    // ESPN sometimes has no projections saved for a week (2023's Week 1 shows 0-30 points for every lineup);
+    // then the week's projections are left out rather than make every game look like an upset.
+    const projs = data.games.flatMap((g) => [projected(g.a), projected(g.b)]).filter((n) => n != null).sort((x, y) => x - y);
+    const usable = projs.length > 0 && projs[Math.floor(projs.length / 2)] >= 50;
+    const proj = (side) => (usable ? projected(side) : null);
+    for (const g of data.games) games.push([week, key(g.a), two(g.a.score), key(g.b), two(g.b.score), g.link, proj(g.a), proj(g.b)]);
     games.push(...medians.filter((m) => m[0] === week));
   }
 
