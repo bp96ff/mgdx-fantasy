@@ -1776,6 +1776,8 @@ button.react-chip:hover { border-color: var(--accent); }
   border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 15px/1.3 var(--font); cursor: pointer;
 }
 .re-game:hover, .re-game:focus-visible { border-color: var(--accent); }
+.re-game[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.re-game[aria-pressed="true"]::before { content: '✓'; color: var(--accent); font-weight: 800; }
 .re-game-vs, .re-game small { color: var(--muted); font-size: 13px; }
 .re-game small { margin-left: auto; }
 .re-foot {

@@ -2945,6 +2945,16 @@
     </${tag}>`;
   }
 
+  // A block's game cards, in order: { score } for a final game or { matchup } for one that wasn't final. They're
+  // saved as a list (cards); recaps written before that have a single score or matchup on the block itself.
+  const recapCards = (b) => [
+    ...(b.score ? [{ score: b.score }] : []), ...(b.matchup ? [{ matchup: b.matchup }] : []),
+    ...(Array.isArray(b.cards) ? b.cards : []),
+  ];
+  const recapCard = (c, owners, week) => (c.score ? recapScore(c.score, owners, week) : recapMatchup(c.matchup, owners));
+  // The same game has the same key: its week and its two managers. week: the recap's, which its scores are from.
+  const recapCardKey = (c, week) => [c.score ? week : c.matchup.week, ...(c.score || c.matchup.teams).map(([name]) => name).sort()].join('|');
+
   // A section's (or honorable mention's) picture or GIF. Pictures are files in the editor's post-media folder.
   function recapMedia(m) {
     if (!m || !m.src || !m.w || !m.h) return '';
@@ -2963,8 +2973,7 @@
         ${recapBody(h.body || [])}
         ${recapMedia(h.media)}
         ${hasText(h.update) ? `<div class="rc-update"><p class="rc-hm-tag">Update</p>${recapBody(h.update)}</div>` : ''}
-        ${h.score ? recapScore(h.score, owners, week) : ''}
-        ${h.matchup ? recapMatchup(h.matchup, owners) : ''}
+        ${recapCards(h).map((c) => recapCard(c, owners, week)).join('')}
       </div>`).join('');
     return `
       <article class="rc-card rc-${esc(s.kind)}" data-kind="${esc(key)}">
@@ -2975,8 +2984,7 @@
         ${hasText(s.body) ? `<div class="rc-body">${recapBody(s.body)}</div>` : ''}
         ${recapMedia(s.media)}
         ${hasText(s.update) ? `<div class="rc-update"><p class="rc-hm-tag">Update</p>${recapBody(s.update)}</div>` : ''}
-        ${s.score ? recapScore(s.score, owners, week) : ''}
-        ${s.matchup ? recapMatchup(s.matchup, owners) : ''}
+        ${recapCards(s).map((c) => recapCard(c, owners, week)).join('')}
         ${hm}
       </article>`;
   }
@@ -3236,6 +3244,23 @@
     ed.ahead.set(week, entry);
     if (ed.pick && ed.pickWeek === week) drawRecapEditor();
   }
+  function edSetCards(block, cards) {
+    delete block.score;
+    delete block.matchup;
+    if (cards.length) block.cards = cards; else delete block.cards;
+  }
+  // Adds a game's card, or takes it out if it's already there. The picker stays open where it was scrolled to.
+  function edToggleCard(block, card) {
+    const key = recapCardKey(card, recapEd.week);
+    const cards = recapCards(block);
+    const rest = cards.filter((c) => recapCardKey(c, recapEd.week) !== key);
+    edSetCards(block, rest.length < cards.length ? rest : [...cards, card]);
+    const box = edBody().querySelector('.re-pick');
+    const top = box ? box.scrollTop : 0;
+    edChanged(true);
+    const now = edBody().querySelector('.re-pick');
+    if (now) now.scrollTop = top;
+  }
   function edGamePicker(t) {
     const ed = recapEd;
     const week = ed.pickWeek;
@@ -3246,7 +3271,7 @@
     const weekPick = `<label class="select re-pick-week"><span class="sr-only">Games from week</span><select data-pick-week>
       ${Array.from({ length: last }, (_, i) => i + 1).filter((w) => w === ed.week || (w > ed.week && !edGames(w).length)).map((w) =>
         `<option value="${w}"${w === week ? ' selected' : ''}>Week ${w}${w === ed.week ? ' · this recap' : ''}</option>`).join('')}</select></label>`;
-    const foot = '<div class="gif-foot"><span></span><button type="button" class="btn-quiet" data-ed="pick-close">Close</button></div>';
+    const foot = '<div class="gif-foot"><span></span><button type="button" class="btn-quiet" data-ed="pick-close">Done</button></div>';
     const list = games.length ? games : (ahead && ahead.games) || [];
     const note = games.length ? '<p class="gif-note">Final scores.</p>'
       : !ahead || ahead.loading ? `<p class="gif-note">Loading Week ${week}'s games…</p>`
@@ -3255,15 +3280,18 @@
       : `<p class="gif-note">No games found for Week ${week}.</p>`;
     const groups = [...LEAGUES.map((l) => [l.name, list.filter((g) => !g.cross && g.league === l.slug)]), ['Cross-league', list.filter((g) => g.cross)]];
     const pct = (p) => `${Math.round(p * 100)}%`;
+    const added = new Set(recapCards(edBlock(t) || {}).map((c) => recapCardKey(c, ed.week)));
+    const pressed = (g) => `aria-pressed="${added.has(recapCardKey(g.score ? g : { matchup: { week, teams: g.teams } }, ed.week))}"`;
     const button = (g) => (g.score
-      ? `<button type="button" class="re-game" data-ed="game" data-t="${t}" data-g="${list.indexOf(g)}">
+      ? `<button type="button" class="re-game" ${pressed(g)} data-ed="game" data-t="${t}" data-g="${list.indexOf(g)}">
           <span><b>${esc(g.score[0][0])}</b> ${g.score[0][1].toFixed(2)}</span><span class="re-game-vs">beat</span>
           <span>${esc(g.score[1][0])} ${g.score[1][1].toFixed(2)}</span><small>by ${(g.score[0][1] - g.score[1][1]).toFixed(2)}</small></button>`
-      : `<button type="button" class="re-game" data-ed="ahead" data-t="${t}" data-g="${list.indexOf(g)}">
+      : `<button type="button" class="re-game" ${pressed(g)} data-ed="ahead" data-t="${t}" data-g="${list.indexOf(g)}">
           <span><b>${esc(g.teams[0][0])}</b> ${pct(g.prob)}</span><span class="re-game-vs">vs.</span>
           <span><b>${esc(g.teams[1][0])}</b> ${pct(1 - g.prob)}</span><small>proj ${g.teams[0][1].toFixed(1)}–${g.teams[1][1].toFixed(1)}</small></button>`);
-    return `<div class="re-pick" role="group" aria-label="Pick a game">
+    return `<div class="re-pick" role="group" aria-label="Pick games">
       <div class="re-row re-pick-top">${weekPick}${note}</div>
+      <p class="gif-note">Tap as many games as you like. Tap one again to take it back out.</p>
       ${groups.filter(([, gs]) => gs.length).map(([name, gs]) => `<p class="re-pick-head">${esc(name)}</p><div class="re-pick-list">
         ${gs.map(button).join('')}
       </div>`).join('')}
@@ -3304,8 +3332,7 @@
       extras.push(`<div class="re-update"><div class="re-row"><p class="rc-hm-tag">Update</p><button type="button" class="btn-quiet danger" data-ed="update-x" data-t="${t}">Remove the update</button></div>
         ${edText(`${t}:update`, b.update, 'Update', 'An update posted after the recap went up…', 2)}</div>`);
     }
-    if (b.score) extras.push(`<div class="re-attached re-scorecard">${recapScore(b.score, ed.owners, ed.week)}<button type="button" class="btn-quiet danger" data-ed="score-x" data-t="${t}">Remove the scorecard</button></div>`);
-    if (b.matchup) extras.push(`<div class="re-attached re-scorecard">${recapMatchup(b.matchup, ed.owners)}<button type="button" class="btn-quiet danger" data-ed="score-x" data-t="${t}">Remove the matchup card</button></div>`);
+    recapCards(b).forEach((c, i) => extras.push(`<div class="re-attached re-scorecard">${recapCard(c, ed.owners, ed.week)}<button type="button" class="btn-quiet danger" data-ed="card-x" data-t="${t}" data-i="${i}">Remove this game card</button></div>`));
     const gif = ed.gif && ed.gif.t === t ? edGifPicker() : '';
     return `
       ${edText(`${t}:body`, b.body, 'Text', placeholder)}
@@ -3313,7 +3340,7 @@
         <button type="button" class="re-fmt" data-ed="fmt" data-wrap="*" data-t="${t}" title="Italic (select words first)" aria-label="Italic"><i>I</i></button>
         <button type="button" class="re-fmt" data-ed="fmt" data-wrap="~~" data-t="${t}" title="Strikethrough (select words first)" aria-label="Strikethrough"><s>S</s></button>
         ${edMediaTools(t, b.media)}
-        <button type="button" class="btn-quiet" data-ed="pick" data-t="${t}" aria-expanded="${ed.pick === t}">${b.score || b.matchup ? 'Change game card' : '+ Game card'}</button>
+        <button type="button" class="btn-quiet" data-ed="pick" data-t="${t}" aria-expanded="${ed.pick === t}">+ Game card</button>
         ${b.update ? '' : `<button type="button" class="btn-quiet" data-ed="update" data-t="${t}">+ Update</button>`}
       </div>
       ${gif}${ed.pick === t ? edGamePicker(t) : ''}
@@ -3505,7 +3532,7 @@
       case 'update': block.update = []; edChanged(true); { const box = document.getElementById(`re-${t}:update`); if (box) box.focus(); } return;
       case 'update-x': delete block.update; edChanged(true); return;
       case 'media-x': if (t === 'intro') block.media = null; else delete block.media; edChanged(true); return;
-      case 'score-x': delete block.score; delete block.matchup; edChanged(true); return;
+      case 'card-x': edSetCards(block, recapCards(block).filter((c, n) => n !== i)); edChanged(true); return;
       case 'gif':
         ed.pick = null; ed.gif = { t, q: '', items: [], loading: true, error: '' };
         drawRecapEditor();
@@ -3526,21 +3553,14 @@
       case 'pick-close': ed.pick = null; drawRecapEditor(); return;
       case 'game': {
         const g = edGames()[Number(btn.dataset.g)];
-        if (!g || !block) return;
-        block.score = g.score;
-        delete block.matchup;
-        ed.pick = null;
-        edChanged(true);
+        if (g && block) edToggleCard(block, { score: g.score });
         return;
       }
       case 'ahead': {
         const g = ((ed.ahead.get(ed.pickWeek) || {}).games || [])[Number(btn.dataset.g)];
         if (!g || !block) return;
         const r = (n) => Math.round(n * 100) / 100;
-        block.matchup = { week: ed.pickWeek, teams: g.teams.map(([n, p]) => [n, r(p)]), prob: r(g.prob) };
-        delete block.score;
-        ed.pick = null;
-        edChanged(true);
+        edToggleCard(block, { matchup: { week: ed.pickWeek, teams: g.teams.map(([n, p]) => [n, r(p)]), prob: r(g.prob) } });
         return;
       }
       case 'publish': {
