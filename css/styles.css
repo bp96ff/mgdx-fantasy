@@ -1381,6 +1381,7 @@ button.react-chip:hover { border-color: var(--accent); }
 .rc-lede > .react { margin-top: 16px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--leather) 25%, var(--line)); font-size: 16px; }
 
 /* ===== Main Blog: posts ===== */
+.pinned-tabs { position: sticky; z-index: 4; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .feed-body { max-width: 720px; margin: 0 auto; --media-h: 300px; }
 .post-gate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
 .post-gate p { margin: 0; color: var(--muted); }

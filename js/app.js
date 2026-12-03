@@ -152,7 +152,7 @@
           <h1 class="page-title">${esc(p.title)}</h1>
         </div>
       </section>
-      <nav class="subtabs" aria-label="Blog sections">
+      <nav class="subtabs${sub === 'main' ? ' pinned-tabs' : ''}" aria-label="Blog sections">
         ${BLOG_TABS.map((s) => `<a href="#/blog/${s}" class="${s === sub ? 'active' : ''}" ${s === sub ? 'aria-current="page"' : ''}>${BLOG_TAB_NAMES[s]}${s === 'main' && ACCOUNT && !ARCHIVE ? '<span class="nav-badge" data-unread hidden></span>' : ''}</a>`).join('')}
       </nav>
       ${sub === 'recaps' ? `<div id="league-body">${loading('Loading recaps')}</div>`
@@ -1087,7 +1087,7 @@
     if (!feed.done && box.scrollHeight <= box.clientHeight) loadOlder();
   }
 
-  // The posts box fills the screen between the pinned site header and the post box, so both fit at once.
+  // The posts box fills the screen between the pinned site header and tabs and the post box, so all fit at once.
   // scrollPage (opening the Main Blog) scrolls the page down to them, past the page title, when they don't
   // already fit.
   function fitFeed(scrollPage) {
@@ -1097,8 +1097,12 @@
     if (!box || !form) return;
     const header = document.querySelector('.site-header');
     const pinned = header && /sticky|fixed/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
+    // The blog's own tabs stay pinned just under the header, so leave room for them too.
+    const tabs = document.querySelector('.subtabs.pinned-tabs');
+    if (tabs) tabs.style.top = `${pinned + 8}px`;
+    const tabsRoom = tabs ? tabs.offsetHeight + 16 : 0;
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 4;
-    box.style.maxHeight = `${Math.round(Math.max(220, Math.min(900, innerHeight - pinned - form.offsetHeight - 40)))}px`;
+    box.style.maxHeight = `${Math.round(Math.max(220, Math.min(900, innerHeight - pinned - tabsRoom - form.offsetHeight - 40)))}px`;
     if (atBottom) box.scrollTop = box.scrollHeight;
     if (scrollPage) {
       const bottom = form.getBoundingClientRect().bottom + scrollY + 14;
