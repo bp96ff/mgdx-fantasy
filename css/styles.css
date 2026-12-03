@@ -37,6 +37,7 @@
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
   color-scheme: dark;
+  --page: clamp(1180px, 72vw, 1800px); /* the page's width: grows with the screen on large monitors */
 }
 body[data-theme="lr"] { --accent: var(--lr); --accent-soft: var(--lr-soft); }
 body[data-theme="mm"] { --accent: var(--mm); --accent-soft: var(--mm-soft); }
@@ -63,8 +64,8 @@ body {
   body { position: relative; }
   body::before {
     content: ""; position: absolute; inset: 0; z-index: -1; opacity: .2; pointer-events: none;
-    background: url("../assets/img/side-art-left.webp?v=7") calc(50% - 910px) 210px / 640px 1500px repeat-y,
-      url("../assets/img/side-art-right.webp?v=7") calc(50% + 910px) 210px / 640px 1500px repeat-y;
+    background: url("../assets/img/side-art-left.webp?v=7") calc(50% - var(--page) / 2 - 320px) 210px / 640px 1500px repeat-y,
+      url("../assets/img/side-art-right.webp?v=7") calc(50% + var(--page) / 2 + 320px) 210px / 640px 1500px repeat-y;
   }
   body::after {
     content: ""; position: absolute; inset: 0; z-index: -1; opacity: .4; pointer-events: none;
@@ -74,7 +75,7 @@ body {
 img { max-width: 100%; }
 a { color: inherit; }
 button, select { font: inherit; color: inherit; }
-.wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.wrap { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 16px; }
 .muted { color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--accent-ink); padding: 8px 12px; border-radius: 6px; z-index: 10; }
@@ -174,7 +175,7 @@ main.wrap { flex: 1; padding-top: 18px; padding-bottom: 36px; outline: none; }
 }
 
 /* ===== Blog: weekly recaps ===== */
-.recap { display: flex; flex-direction: column; gap: 18px; }
+.recap { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 1180px; margin-inline: auto; }
 .recap .matchups-bar { margin-bottom: 0; align-items: flex-end; }
 .rc-title .eyebrow { margin: 0 0 4px; }
 .rc-title h2 { margin: 0; font: 800 clamp(30px, 5vw, 42px)/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
@@ -1862,4 +1863,11 @@ button.react-chip:hover { border-color: var(--accent); }
 }
 @media (max-width: 520px) {
   .matchups-bar .lu-view { order: 0; } /* the bar stacks bottom-up here: week picker, this switch, then the note */
+}
+
+/* Large monitors: the page is wider, so spread the standings columns into the space */
+@media (min-width: 1700px) {
+  .standings .c-num:not(.sortable), .standings td.c-last, .standings th.sortable.c-num button { padding-left: clamp(12px, 1.1vw, 30px); padding-right: clamp(12px, 1.1vw, 30px); }
+  .standings .team-cell strong { font-size: 18px; }
+  .standings td { font-size: 17px; }
 }
