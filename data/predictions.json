@@ -84,6 +84,49 @@
     "research-rodents.9": 117.01,
     "research-rodents.5": 117.11
    }
+  },
+  "13": {
+   "locksAt": "2026-12-04T01:15:00.000Z",
+   "savedAt": "2026-12-04T02:00:37.147Z",
+   "late": true,
+   "proj": {
+    "lab-rats.12": 134.52,
+    "lab-rats.1": 130.89,
+    "lab-rats.5": 104.29,
+    "lab-rats.7": 128.58,
+    "lab-rats.6": 125.86,
+    "lab-rats.4": 114.01,
+    "lab-rats.2": 132.01,
+    "lab-rats.3": 117.49,
+    "lab-rats.11": 113.36,
+    "molecular-mice.3": 152.63,
+    "molecular-mice.10": 122.73,
+    "molecular-mice.4": 118.04,
+    "molecular-mice.8": 133.86,
+    "molecular-mice.2": 119.94,
+    "molecular-mice.7": 125.11,
+    "molecular-mice.1": 123.47,
+    "molecular-mice.5": 103.77,
+    "molecular-mice.9": 98.74,
+    "genomic-gerbils.8": 151.14,
+    "genomic-gerbils.1": 133.67,
+    "genomic-gerbils.6": 92.04,
+    "genomic-gerbils.9": 117.27,
+    "genomic-gerbils.2": 109.44,
+    "genomic-gerbils.3": 120.09,
+    "genomic-gerbils.7": 117.29,
+    "genomic-gerbils.5": 129.63,
+    "genomic-gerbils.4": 78.91,
+    "research-rodents.8": 142.41,
+    "research-rodents.1": 131.47,
+    "research-rodents.3": 130.96,
+    "research-rodents.4": 118.58,
+    "research-rodents.7": 115.73,
+    "research-rodents.2": 136.05,
+    "research-rodents.6": 94.01,
+    "research-rodents.9": 116.85,
+    "research-rodents.5": 98.36
+   }
   }
  }
 }
