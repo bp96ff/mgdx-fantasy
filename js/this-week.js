@@ -160,16 +160,26 @@
       if (mine.length < 2 || (won > 0 && won < mine.length)) continue;
       sweeps.push({ side: s, won: won > 0, games: mine.map((g) => ({ opp: g.high === s ? g.low : g.high, link: g.link })) });
     }
-    const managers = live ? null : sides.filter((s) => s.lineup && val(s) > 0)
+    // Managers: share of their best possible points they started, best three and worst three.
+    const ranked = live ? null : sides.filter((s) => s.lineup && val(s) > 0)
       .map((s) => ({ side: s, actual: startedPoints(s.lineup), potential: potentialPoints(s.lineup, s.league.slotCounts) }))
       .filter((m) => m.potential > 0)
-      .sort((a, b) => b.actual / b.potential - a.actual / a.potential || b.actual - a.actual)
-      .slice(0, 3);
+      .sort((a, b) => b.actual / b.potential - a.actual / a.potential || b.actual - a.actual);
+    // Over- and underperformers: score against the starters' projection before kickoff. A week without usable
+    // projections (2023's Week 1 shows 0-30 points for every lineup) has neither, as in tools/run-games.js.
+    const pres = sides.map(preGame).filter((n) => n != null).sort((x, y) => x - y);
+    const usable = pres.length > 0 && pres[Math.floor(pres.length / 2)] >= 50;
+    const vsProj = usable ? scored.filter((s) => preGame(s) > 0)
+      .map((s) => ({ side: s, score: val(s), pre: preGame(s), diff: val(s) - preGame(s) }))
+      .sort((a, b) => b.diff - a.diff) : [];
     const standing = prev ? nextStanding(prev, sides, games, val) : null;
     return {
       standing,
       ...(standing ? seasonCards(prev, standing, sides) : { movers: null, streaks: null }),
-      managers,
+      managers: ranked && ranked.slice(0, 3),
+      bottomManagers: ranked && ranked.slice(-3).reverse(),
+      over: vsProj.filter((x) => x.diff >= 0.05).slice(0, 3),
+      under: vsProj.filter((x) => x.diff <= -0.05).slice(-3).reverse(),
       lowest: scored.slice(-3).reverse(),
       lostBoth: pick(sweeps.filter((x) => !x.won), (x) => val(x.side)),
       wonBoth: pick(sweeps.filter((x) => x.won), (x) => -val(x.side)),

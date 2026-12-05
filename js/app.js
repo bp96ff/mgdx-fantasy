@@ -2452,8 +2452,8 @@
     for (const s of seasons) {
       for (const [week, a, sa, b, sb, hash, pa, pb] of s.games.games) {
         const inLeague = hash.includes('/matchups');
-        const pair = [[a, sa, b, sb], [b, sb, a, sa]];
-        for (const [me, pf, opp, pa] of b === 'median' ? pair.slice(0, 1) : pair) {
+        const pair = [[a, sa, b, sb, pa], [b, sb, a, sa, pb]];
+        for (const [me, pf, opp, pa, proj] of b === 'median' ? pair.slice(0, 1) : pair) {
           const side = {
             t: team(s.year, me), year: s.year, week, pf, pa, inLeague, link: link(s.year, hash),
             opp: opp === 'median' ? null : team(s.year, opp),
@@ -2464,6 +2464,7 @@
           if (!weekly.has(id)) weekly.set(id, { t: side.t, year: s.year, week, pf, link: side.link, games: [] });
           const w = weekly.get(id);
           w.games.push(side);
+          if (proj > 0) w.proj = proj; // the team's starting lineup's ESPN projection before kickoff
           if (inLeague) w.link = side.link; // a week's score links to its in-league game when there is one
         }
         // Head-to-head games once each, winner first (not 2023's games against the median)
@@ -2498,6 +2499,12 @@
     const upsetRow = (x) => ({
       t: x.t, when: when(x), value: `${(x.chance * 100).toFixed(1)}%`, link: x.link,
       note: `Beat ${esc(x.opp.owner)} ${f2(x.pf)}–${f2(x.pa)} · projected ${f1(x.proj[0])}–${f1(x.proj[1])}`,
+    });
+    // Over- and underperformance: a team-week's score against its starting lineup's projection before kickoff.
+    const projected = [...weekly.values()].filter((w) => w.proj > 0).map((w) => ({ ...w, diff: Math.round((w.pf - w.proj) * 100) / 100 }));
+    const projRow = (x) => ({
+      t: x.t, when: when(x), value: `${x.diff > 0 ? '+' : x.diff < 0 ? '−' : ''}${f2(Math.abs(x.diff))}`, link: x.link,
+      note: `Scored ${f2(x.pf)} · projected ${f2(x.proj)}`,
     });
     const scoreRow = (x) => ({ t: x.t, when: `${when(x)}${x.label ? ` · ${esc(x.label)}` : ''}`, value: f2(x.pf), link: x.link });
     const top = (list, n, val, dir) => list.slice().sort((a, b) => (dir === 'asc' ? val(a) - val(b) : val(b) - val(a))).slice(0, n);
@@ -2611,6 +2618,8 @@
       ['Biggest blowouts', 30, top(matchups, 30, (x) => x.margin).map(gameRow), 'Margin'],
       ['Closest games', 30, top(matchups, 30, (x) => x.margin, 'asc').map(gameRow), 'Margin'],
       ['Biggest upsets', 30, top(upsets, 30, (x) => x.chance, 'asc').map(upsetRow), 'Win chance'],
+      ['Biggest overperformances', 30, top(projected, 30, (x) => x.diff).map(projRow), 'vs. proj.'],
+      ['Biggest underperformances', 30, top(projected, 30, (x) => x.diff, 'asc').map(projRow), 'vs. proj.'],
     ];
 
     // Ranks share a number on an exact tie (1, 2, 2, 4).
@@ -2649,7 +2658,7 @@
     body().innerHTML = `
       <p class="pw-status">All-time records from ${first} on. Tap a list to open it.</p>
       <div class="rec-list">${sections.map(table).join('')}</div>
-      <p class="fineprint">Single-week scores, game lists and streaks use ESPN's scores and include the ${SEASON} season's finished weeks; single-week scores also count past seasons' playoff games. Season records, PF and PA are from finished seasons, as League History shows them; PA counts every opponent, in-league and cross-league. Biggest upsets ranks winners by their chance to win before kickoff, worked out from both starting lineups' ESPN projections the way the matchup cards do (2023's Week 1 has no usable projections, so its games are left out). Streaks run within one season. In a 1-1 week, the result that continues a streak counts first, so the week adds one to the streak before ending it; a tie ends a streak. Luck is a finished season's actual wins minus expected wins, as each season's Luck Index has it: expected wins are the team's all-play win rate (its score each week against every other team's) times its games played, in-league and cross-league. ${history.seasons[2023] ? 'In 2023, a team on bye played the week’s median, and those games count, except in blowouts and closest games, which are head-to-head games only.' : ''}</p>`;
+      <p class="fineprint">Single-week scores, game lists and streaks use ESPN's scores and include the ${SEASON} season's finished weeks; single-week scores also count past seasons' playoff games. Season records, PF and PA are from finished seasons, as League History shows them; PA counts every opponent, in-league and cross-league. Biggest upsets ranks winners by their chance to win before kickoff, worked out from both starting lineups' ESPN projections the way the matchup cards do (2023's Week 1 has no usable projections, so its games are left out). Biggest over- and underperformances compare a team's regular-season score with its starting lineup's ESPN projection before kickoff, the same projection the upsets use. Streaks run within one season. In a 1-1 week, the result that continues a streak counts first, so the week adds one to the streak before ending it; a tie ends a streak. Luck is a finished season's actual wins minus expected wins, as each season's Luck Index has it: expected wins are the team's all-play win rate (its score each week against every other team's) times its games played, in-league and cross-league. ${history.seasons[2023] ? 'In 2023, a team on bye played the week’s median, and those games count, except in blowouts and closest games, which are head-to-head games only.' : ''}</p>`;
   }
 
   function placeholderPanel(art, kicker, title) {
@@ -4982,6 +4991,20 @@
     return twCard(label, `<div class="tw-game">${twTeam(x.side, week, live)}<ul class="tw-opps">${games}</ul></div>`);
   }
 
+  // Managers: share of their best possible points they started. Only once a week is final.
+  function twManagersCard(label, list, week, live) {
+    if (live || !list) return twCard(label, '', `Appears once Week ${week} is final and every player's points are in.`);
+    return twCard(label, `<ol class="tw-list">${list.map((m) => `<li>${twTeam(m.side, week, live, `<b class="tw-score">${f1(m.actual / m.potential * 100)}%</b><small>${f2(m.actual)} of ${f2(m.potential)}</small>`)}</li>`).join('')}</ol>`, 'Share of their best possible points they started');
+  }
+
+  // Score against the starters' projection before kickoff.
+  function twProjCard(label, list, week, live) {
+    if (!list || !list.length) return '';
+    const signed = (n) => `${n > 0 ? '+' : '−'}${live ? f1(Math.abs(n)) : f2(Math.abs(n))}`;
+    const row = (x) => `<li>${twTeam(x.side, week, live, `<b class="tw-score ${x.diff > 0 ? 'up' : 'down'}">${signed(x.diff)}</b><small>${live ? f1(x.score) : f2(x.score)} vs. ${live ? f1(x.pre) : f2(x.pre)} proj.</small>`)}</li>`;
+    return twCard(label, `<ol class="tw-list">${list.map(row).join('')}</ol>`, `${live ? 'Projected final score' : 'Score'} against what their starters were projected to score before kickoff`);
+  }
+
   function twMoversCard(movers, week, live) {
     if (!movers) return '';
     const row = (m, up) => `<li>${twTeam(m.side, week, live, `<b class="tw-score ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(m.from - m.to)}</b><small>#${m.from} → #${m.to}</small>`)}</li>`;
@@ -5003,11 +5026,12 @@
   let allTimePool = null;
   function teamWeeks(file) {
     const by = new Map();
-    for (const [week, a, sa, b, sb, link] of file.games) {
+    for (const [week, a, sa, b, sb, link, projA, projB] of file.games) {
       const inLeague = link.includes('/matchups');
-      for (const [key, pf, pa] of b === 'median' ? [[a, sa, sb]] : [[a, sa, sb], [b, sb, sa]]) {
+      for (const [key, pf, pa, proj] of b === 'median' ? [[a, sa, sb, projA]] : [[a, sa, sb, projA], [b, sb, sa, projB]]) {
         const id = key + '|' + week;
         if (!by.has(id)) by.set(id, { key, week, pf, games: [] });
+        if (proj > 0) by.get(id).proj = proj; // the starters' projection before kickoff
         by.get(id).games.push({ result: pf > pa ? 'W' : pf < pa ? 'L' : 'T', inLeague });
       }
     }
@@ -5038,13 +5062,20 @@
   }
   // Head-to-head margins (not 2023's games against the median): [{ week, margin }]
   const margins = (file) => file.games.filter((g) => g[3] !== 'median').map((g) => ({ week: g[0], margin: Math.round(Math.abs(g[2] - g[4]) * 100) / 100 }));
+  // Upsets, as Records ranks them: the winner's chance before kickoff from both starting lineups' projections.
+  // Ties and games without projections are left out. [{ week, keys: [winner, loser], chance }]
+  const upsetChances = (file) => file.games.filter((g) => g[3] !== 'median' && Math.round(Math.abs(g[2] - g[4]) * 100) > 0 && g[6] > 0 && g[7] > 0)
+    .map(([week, a, sa, b, sb, , pa, pb]) => {
+      const [win, lose, wp, lp] = sa > sb ? [a, b, pa, pb] : [b, a, pb, pa];
+      return { week, keys: [win, lose], chance: ESPN.winProb({ score: 0, proj: wp }, { score: 0, proj: lp }, false) };
+    });
   function allTimeFacts() {
     if (!allTimePool) {
       const json = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const past = SEASON_PAGES.filter((y) => y < SEASON);
       allTimePool = Promise.all([json(DATA + 'games.json'), ...past.flatMap((y) => [json('data/seasons/' + y + '/games.json'), json('data/seasons/' + y + '/playoffs.json')])])
         .then(([mine, ...rest]) => {
-          const prior = { scores: [], weeks: [], runs: [], margins: [] };
+          const prior = { scores: [], weeks: [], runs: [], margins: [], upsets: [] };
           past.forEach((y, i) => {
             const [games, playoffs] = [rest[i * 2], rest[i * 2 + 1]];
             if (games) {
@@ -5053,11 +5084,12 @@
               prior.scores.push(...weeks.map((w) => w.pf));
               prior.runs.push(...seasonRuns(weeks, Infinity));
               prior.margins.push(...margins(games).map((m) => m.margin));
+              prior.upsets.push(...upsetChances(games).map((u) => u.chance));
             }
             if (playoffs) for (const g of playoffs.games) for (const t of g.teams) prior.scores.push(t.score);
           });
           const ok = mine && mine.season === SEASON;
-          return { prior, season: ok ? teamWeeks(mine) : [], seasonMargins: ok ? margins(mine) : [] };
+          return { prior, season: ok ? teamWeeks(mine) : [], seasonMargins: ok ? margins(mine) : [], seasonUpsets: ok ? upsetChances(mine) : [] };
         });
     }
     return allTimePool;
@@ -5088,6 +5120,14 @@
     });
     if (card('Top Scores')) scoreTags('Top Scores', a.scores, high, 'highest score');
     if (card('Lowest Scores')) scoreTags('Lowest Scores', a.lowest, low, 'lowest score');
+    // Over- and underperformances, as Records ranks them: score minus projection, to the hundredth.
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const allDiffs = pool.prior.weeks.concat(before).filter((w) => w.proj > 0).map((w) => r2(w.pf - w.proj));
+    for (const [name, list, better, words] of [['Biggest Overperformers', a.over, high, 'biggest overperformance'], ['Biggest Underperformers', a.under, low, 'biggest underperformance']]) {
+      if (!card(name) || !list) continue;
+      const els = [...card(name).querySelectorAll('.tw-list > li > .tw-team')];
+      list.forEach((x, i) => tag(els[i], rankOf(r2(x.diff), allDiffs, list.filter((o) => o !== x).map((o) => r2(o.diff)), better), 30, words));
+    }
     const one = (name, i, side, pool, better, limit, words) => {
       const c = card(name);
       if (c && side) tag(c.querySelectorAll('.tw-game > .tw-team')[i], rankOf(side.score, pool, [], better), limit, words);
@@ -5099,6 +5139,13 @@
     const allMargins = pool.prior.margins.concat(pool.seasonMargins.filter((m) => m.week < week).map((m) => m.margin));
     const marginOf = (g) => Math.round(g.margin * 100) / 100;
     if (a.blowout) one('Biggest Blowout', 0, { score: marginOf(a.blowout) }, allMargins, high, 30, 'biggest blowout');
+    // The upset's winner, once the week's games (with their projections) are saved.
+    const sideKey = (x) => x.league.slug + ':' + x.team.id;
+    const u = a.upset && pool.seasonUpsets.find((x) => x.week === week && x.keys[0] === sideKey(a.upset.high) && x.keys[1] === sideKey(a.upset.low));
+    if (u) {
+      const others = pool.seasonUpsets.filter((x) => x.week < week || (x.week === week && x !== u)).map((x) => x.chance);
+      one('Biggest Upset', 0, { score: u.chance }, pool.prior.upsets.concat(others), low, 30, 'biggest upset');
+    }
     if (a.closest) one('Closest Game', 0, { score: marginOf(a.closest) }, allMargins, low, 30, 'closest game');
     // Streaks need the whole week saved, to see where every team's run stood.
     const c = card('Hottest and Coldest');
@@ -5151,11 +5198,16 @@
     const sweep = (x) => (x ? { side: side(x.team), games: x.games.map((g) => ({ opp: side(g.opp), link: g.link })) } : null);
     const move = ([key, from, to]) => ({ side: side([key, 0]), from, to });
     const streak = ([key, length]) => ({ side: side([key, 0]), length });
+    const manager = ([key, actual, potential]) => ({ side: side([key, actual]), actual, potential });
+    const vsProj = ([key, score, pre]) => ({ side: side([key, score]), score, pre, diff: score - pre });
     return {
       lowest: saved.lowest.map(side),
       lostBoth: sweep(saved.lostBoth),
       wonBoth: sweep(saved.wonBoth),
-      managers: saved.managers.map(([key, actual, potential]) => ({ side: side([key, actual]), actual, potential })),
+      managers: saved.managers.map(manager),
+      bottomManagers: saved.bottomManagers && saved.bottomManagers.map(manager), // missing from weeks saved before it existed
+      over: saved.over && saved.over.map(vsProj),
+      under: saved.under && saved.under.map(vsProj),
       movers: saved.movers && { up: saved.movers.up.map(move), down: saved.movers.down.map(move) },
       streaks: saved.streaks && { hot: saved.streaks.hot.map(streak), cold: saved.streaks.cold.map(streak) },
       scores: saved.scores.map(side),
@@ -5229,9 +5281,6 @@
       <div class="tw-grid">
         ${twCard('Top Scores', `<ol class="tw-list">${a.scores.map((t) => `<li>${twTeam(t, week, live)}</li>`).join('')}</ol>`)}
         ${twCard('Lowest Scores', `<ol class="tw-list">${a.lowest.map((t) => `<li>${twTeam(t, week, live)}</li>`).join('')}</ol>`)}
-        ${a.managers
-          ? twCard('Top Managers', `<ol class="tw-list">${a.managers.map((m) => `<li>${twTeam(m.side, week, live, `<b class="tw-score">${f1(m.actual / m.potential * 100)}%</b><small>${f2(m.actual)} of ${f2(m.potential)}</small>`)}</li>`).join('')}</ol>`, 'Share of their best possible points they started')
-          : twCard('Top Managers', '', `Appears once Week ${week} is final and every player's points are in.`)}
         ${twGameCard('Closest Game', a.closest, a.closest && `${live ? 'Projected margin' : 'Decided by'} ${pts(a.closest.margin)}`, week, live)}
         ${twGameCard('Biggest Blowout', a.blowout, a.blowout && `${live ? 'Projected to win by' : 'Won by'} ${pts(a.blowout.margin)}`, week, live)}
         ${twGameCard('Biggest Upset', u, u && `Projected to lose by ${f1(u.gap)} before kickoff, ${live ? 'now projected to win by' : 'won by'} ${pts(u.margin)}`, week, live)}
@@ -5239,10 +5288,14 @@
         ${twSweepCard('Most Points, Lost Both', a.lostBoth, live ? 'Projected to lose to' : 'Lost to', week, live)}
         ${twSweepCard('Fewest Points, Won Both', a.wonBoth, live ? 'Projected to beat' : 'Beat', week, live)}
         ${twGameCard('Lowest Winning Score', a.luckyWin, a.luckyWin && `${live ? 'Projected to win with' : 'Won with'} ${pts(live ? a.luckyWin.high.proj : a.luckyWin.high.score)}`, week, live)}
+        ${twManagersCard('Top Managers', a.managers, week, live)}
+        ${twManagersCard('Bottom Managers', a.bottomManagers, week, live)}
+        ${twProjCard('Biggest Overperformers', a.over, week, live)}
+        ${twProjCard('Biggest Underperformers', a.under, week, live)}
         ${twMoversCard(a.movers, week, live)}
         ${twStreaksCard(a.streaks, week, live)}
       </div>
-      <p class="fineprint">Covers in-league and cross-league games across all four leagues${crossOk ? '' : ' (cross-league games are unavailable right now, so only in-league games are shown)'}. While games are in progress, teams are ranked by ESPN's live projected final score, which counts points already scored plus projections for players yet to finish. The biggest upset compares that with what each team's starters were projected to score before the week began. Gold tags mark a final result that made one of the all-time lists on Archives &gt; Records, ranked as of that week.</p>`;
+      <p class="fineprint">Covers in-league and cross-league games across all four leagues${crossOk ? '' : ' (cross-league games are unavailable right now, so only in-league games are shown)'}. While games are in progress, teams are ranked by ESPN's live projected final score, which counts points already scored plus projections for players yet to finish. The biggest upset, overperformers and underperformers compare that with what each team's starters were projected to score before the week began. Gold tags mark a final result that made one of the all-time lists on Archives &gt; Records, ranked as of that week.</p>`;
     bindWeekSelect();
     attachReactions(body(), [...body().querySelectorAll('.tw-card[data-card]')].map((el) => ({
       el, target: `snap:${SEASON}:w${week}:${slugify(el.dataset.card)}`,

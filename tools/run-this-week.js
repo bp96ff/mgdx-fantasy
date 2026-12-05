@@ -19,6 +19,8 @@ const game = (g) => (g ? { high: ref(g.high), low: ref(g.low), link: g.link, mar
 const sweep = (x) => (x ? { team: ref(x.side), games: x.games.map((g) => ({ opp: ref(g.opp), link: g.link })) } : null);
 const move = (m) => [ref(m.side)[0], m.from, m.to];
 const streak = (x) => [ref(x.side)[0], x.length];
+const manager = (m) => [ref(m.side)[0], two(m.actual), two(m.potential)];
+const vsProj = (x) => [ref(x.side)[0], two(x.score), two(x.pre)];
 
 async function main() {
   const leagues = await SEASON_DATA.loadAllLeagues();
@@ -57,7 +59,10 @@ async function main() {
       lowest: a.lowest.map(ref),
       lostBoth: sweep(a.lostBoth),
       wonBoth: sweep(a.wonBoth),
-      managers: a.managers.map((m) => [ref(m.side)[0], two(m.actual), two(m.potential)]),
+      managers: a.managers.map(manager),
+      bottomManagers: a.bottomManagers.map(manager),
+      over: a.over.map(vsProj),
+      under: a.under.map(vsProj),
       movers: a.movers && { up: a.movers.up.map(move), down: a.movers.down.map(move) },
       streaks: a.streaks && { hot: a.streaks.hot.map(streak), cold: a.streaks.cold.map(streak) },
       standing,
