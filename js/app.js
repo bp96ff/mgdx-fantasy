@@ -136,7 +136,7 @@
   }
 
   // ---------- blog ----------
-  const BLOG_TABS = ['main', 'recaps', 'predictions'];
+  const BLOG_TABS = ['recaps', 'main', 'predictions']; // the first one opens when the Blog is opened
   const BLOG_TAB_NAMES = { main: 'Main Blog', recaps: 'Recaps', predictions: 'Predictions' };
   const BLOG_KICKERS = { main: 'Takes and trash talk', recaps: 'How each week went down', predictions: 'Pick every winner' };
 
@@ -6667,7 +6667,7 @@
       renderToken++;
       setActiveNav('blog');
       if (parts[1] === 'bets') { history.replaceState(null, '', '#/blog/predictions'); return route(); } // the tab's old name
-      renderBlog(BLOG_TABS.includes(parts[1]) ? parts[1] : 'main', params);
+      renderBlog(BLOG_TABS.includes(parts[1]) ? parts[1] : BLOG_TABS[0], params);
     } else if (key === 'archives') {
       renderToken++;
       setActiveNav('archives');
