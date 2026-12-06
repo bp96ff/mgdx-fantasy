@@ -3077,9 +3077,14 @@
           <label class="select"><span class="sr-only">Choose week</span><select id="week-select">${options}</select></label>
         </div>
         ${recapPage(recap, owners)}
+        <div class="rc-top"><button type="button" class="btn-quiet" id="rc-top">↑ Back to top</button></div>
       </div>`;
     body().querySelector('#week-select').addEventListener('change', (e) => {
       location.hash = `#/blog/recaps?week=${e.target.value}`;
+    });
+    // Recaps run long: back to the top of the page, without the animation for people who've turned motion off.
+    body().querySelector('#rc-top').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
     // The intro and each section get their own reactions, e.g. recap:2026:w9:intro, recap:2026:w9:badbeat.
     const lede = body().querySelector('.recap .rc-lede');
@@ -6737,6 +6742,31 @@
       renderHome(HOME_TABS.includes(parts[1]) ? parts[1] : HOME_TABS[0], params);
     }
   }
+
+  // Back to top: a round button in the bottom corner on every page, once the page is scrolled about two
+  // screens down. In the recap editor it sits above the editor's pinned save bar.
+  const topBtn = document.createElement('button');
+  topBtn.type = 'button';
+  topBtn.className = 'to-top';
+  topBtn.hidden = true;
+  topBtn.setAttribute('aria-label', 'Back to top');
+  topBtn.title = 'Back to top';
+  topBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l-7 7m7-7l7 7M12 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  topBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  document.body.append(topBtn);
+  let topQueued = false;
+  const placeTopBtn = () => {
+    topQueued = false;
+    topBtn.hidden = window.scrollY < innerHeight * 2;
+    if (topBtn.hidden) return;
+    const bar = document.querySelector('.re-foot');
+    topBtn.style.bottom = bar ? `${bar.offsetHeight + 24}px` : '';
+  };
+  const queueTopBtn = () => { if (!topQueued) { topQueued = true; requestAnimationFrame(placeTopBtn); } };
+  window.addEventListener('scroll', queueTopBtn, { passive: true });
+  window.addEventListener('resize', queueTopBtn);
 
   let lastLeagueKey = '';
   window.addEventListener('hashchange', () => {

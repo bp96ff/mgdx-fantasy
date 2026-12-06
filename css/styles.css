@@ -177,6 +177,22 @@ main.wrap { flex: 1; padding-top: 18px; padding-bottom: 36px; outline: none; }
 /* ===== Blog: weekly recaps ===== */
 .recap { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 1180px; margin-inline: auto; }
 .recap .matchups-bar { margin-bottom: 0; align-items: flex-end; }
+.rc-top { display: flex; justify-content: center; }
+/* Back to top, on every page once it's scrolled far enough (app.js) */
+.to-top {
+  position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--surface-2); color: var(--text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45); animation: to-top-in .18s ease-out;
+}
+.to-top[hidden] { display: none; }
+.to-top:hover { border-color: var(--accent); color: var(--accent); }
+.to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes to-top-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .to-top { animation: none; } }
+@media print { .to-top { display: none; } }
+.rc-top .btn-quiet { padding: 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.rc-top .btn-quiet:hover { border-color: var(--accent); text-decoration: none; }
 .rc-title .eyebrow { margin: 0 0 4px; }
 .rc-title h2 { margin: 0; font: 800 clamp(30px, 5vw, 42px)/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
 .recap p { margin: 0 0 12px; line-height: 1.6; }
