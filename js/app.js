@@ -4536,7 +4536,9 @@
       for (const [id, { starters, bench }] of rosters[i].byTeam) {
         const points = (list) => list.reduce((sum, p) => sum + (p.id ? p.points : 0), 0);
         const open = starters.some((p) => p.id && (p.game.state === 'pre' || p.game.state === 'live'));
-        scores.set(`${l.slug}:${id}`, { score: points(starters), bench: points(bench.filter((p) => p.slotId === 20)), open, started: starters.some((p) => p.points) });
+        // proj: ESPN's projected final, points so far plus projections for starters yet to play.
+        const proj = starters.reduce((sum, p) => sum + (p.id ? (p.hasPlayed ? p.points : p.proj) : 0), 0);
+        scores.set(`${l.slug}:${id}`, { score: points(starters), proj, bench: points(bench.filter((p) => p.slotId === 20)), open, started: starters.some((p) => p.points) });
       }
     });
     return scores;
@@ -4602,6 +4604,51 @@
       </div>`;
   }
 
+  // Road to the Cup: each league is a region (Round 1, then the league final), and all four lead into the
+  // Champions Cup in the middle. Lab Rats and Molecular Mice sit on the left, the Gerbils and Rodents on the right.
+  // Chips lead with the manager, which stays short in the narrow bracket columns.
+  function roadTeam(t, { odds, score, won, lost, gold }) {
+    return `
+      <a class="team-cell road-team ${won ? 'won' : ''} ${lost ? 'lost' : ''} ${gold ? 'gold' : ''}" href="#/${t.league.slug}/rosters?team=${t.team.id}" style="--lc:var(--${t.league.theme})" title="${esc(`${t.team.name} · ${t.team.owner} · ${record(t.team)}`)}">
+        <i class="pb-seed">${t.seed}</i>
+        ${teamLogo(t.team, t.league)}
+        <span><strong>${esc(t.team.owner)}</strong><small>${esc(t.team.name)}</small></span>
+        ${score != null ? `<b class="pb-num">${f2(score)}</b>` : odds != null ? `<b class="pb-num pb-odds" title="Chance to win the league">${oddsPct(odds)}<small>to win</small></b>` : ''}
+      </a>`;
+  }
+  const roadSlot = (text, theme) => `<p class="road-slot"${theme ? ` style="--lc:var(--${theme})"` : ''}><i aria-hidden="true"></i>${esc(text)}</p>`;
+
+  // The race: a "top score advances" round as it's played. Teams are ranked by ESPN's projected final while
+  // games are on (by score once they're done), with a bar for points so far against that projection.
+  function raceCard(title, sub, cfg, group, scoreOf, { final, sinks }) {
+    const rows = group.map((t) => ({ t, s: scoreOf(t) || { score: 0, proj: 0, open: true, started: false } }));
+    if (!rows.length) return '';
+    const started = rows.some((r) => r.s.started || !r.s.open);
+    const val = (r) => (final ? r.s.score : r.s.proj);
+    rows.sort((a, b) => (sinks ? val(a) - val(b) : val(b) - val(a)) || a.t.seed - b.t.seed);
+    const live = started && !final;
+    const scale = Math.max(150, ...rows.map((r) => Math.max(r.s.score, r.s.proj) * 1.08));
+    const status = final ? 'Final' : live ? 'Live' : 'Not started';
+    const cut = final ? (sinks ? 'Moves on' : 'Advances') : sinks ? 'Sinking' : 'Leads';
+    const row = (r, i) => `
+      <a class="race-row ${i === 0 ? (sinks ? 'sink' : 'lead') : ''}" href="#/${r.t.league.slug}/rosters?team=${r.t.team.id}" style="--lc:var(--${r.t.league.theme})">
+        <i class="pb-seed">${r.t.seed}</i>
+        ${teamLogo(r.t.team, r.t.league)}
+        <span class="race-who"><strong>${esc(r.t.team.name)}</strong><small>${esc(r.t.team.owner)}${cfg ? '' : ` · ${esc(r.t.league.name)}`}</small></span>
+        <span class="race-pts">${started ? f2(r.s.score) : '–'}<small>${final ? 'Final' : `proj ${f1(r.s.proj)}`}</small></span>
+        <span class="race-bar" aria-hidden="true"><i style="width:${(r.s.score / scale * 100).toFixed(1)}%"></i>${final ? '' : `<u style="left:${(r.s.proj / scale * 100).toFixed(1)}%"></u>`}</span>
+      </a>${i === 0 ? `<p class="race-cut ${sinks ? 'sink' : ''}">${cut}</p>` : ''}`;
+    return `
+      <article class="panel race-card ${cfg ? '' : 'race-cup'}" style="--lc:var(--${cfg ? cfg.theme : 'gold'})">
+        <div class="race-top">
+          <h3>${cfg ? `<img src="${cfg.badge}" alt="" width="22" height="22">${esc(cfg.name)}` : `<img src="assets/img/champs/${sinks ? 'ultimate-loser' : 'grand-champion'}.png" alt="" width="26" height="26">${esc(title)}`}</h3>
+          <span class="race-status ${live ? 'live' : final ? 'final' : ''}">${status}</span>
+        </div>
+        <p class="race-sub">${esc(sub)}</p>
+        ${rows.map(row).join('')}
+      </article>`;
+  }
+
   async function renderPlayoffBracket(entries, week, body, token) {
     const seeded = playoffSeeds(entries);
     if (!seeded.some(({ teams }) => teams.some((t) => t.games))) {
@@ -4610,49 +4657,83 @@
     }
     const [locked, { scoresByWeek, scoreIn }] = await Promise.all([lockedRankings(), bracketScores(week)]);
     if (token !== renderToken) return;
+    const { round1, round2, cup: cupWeek } = PLAYOFF_ROUNDS;
     const oddsOf = (t) => (locked ? (locked.odds[`${t.league.slug}:${t.team.id}`] || BLANK_ODDS).title : null);
     const shown = (t, w, winner) => {
       const s = scoreIn(w)(t);
       return {
-        odds: week < PLAYOFF_ROUNDS.round1 ? oddsOf(t) : null,
+        odds: week < round1 ? oddsOf(t) : null,
         score: s && (s.started || !s.open) ? s.score : null,
         won: winner === t,
         lost: !!winner && winner !== t,
       };
     };
-    const champions = [];
-    const cards = seeded.map(({ cfg, teams }) => {
+    const leagues = seeded.map(({ cfg, teams }) => {
       const top = teams.slice(0, 5);
-      const round1 = top.slice(2, 5);
-      const r1Winner = pickWinner(round1, scoreIn(PLAYOFF_ROUNDS.round1));
-      const round2 = r1Winner ? [top[0], top[1], r1Winner] : top.slice(0, 2);
-      const champion = r1Winner ? pickWinner(round2, scoreIn(PLAYOFF_ROUNDS.round2)) : null;
-      champions.push({ cfg, champion });
+      const r1 = top.slice(2, 5);
+      const r1Winner = pickWinner(r1, scoreIn(round1));
+      const r2 = r1Winner ? [top[0], top[1], r1Winner] : top.slice(0, 2);
+      const champion = r1Winner ? pickWinner(r2, scoreIn(round2)) : null;
+      return { cfg, teams, top, r1, r1Winner, r2, champion };
+    });
+    const champions = leagues.map((l) => l.champion);
+    const grand = champions.every(Boolean) ? pickWinner(champions, scoreIn(cupWeek)) : null;
+
+    const region = ({ cfg, teams, r1, r1Winner, r2, champion }, i) => {
+      const side = i < 2 ? 'left' : 'right';
       const out = teams[5];
-      return `
-        <article class="panel pb-card" style="--lc:var(--${cfg.theme})">
-          <h3 class="pb-league"><i class="dot" style="--c:var(--${cfg.theme})"></i>${esc(cfg.name)}</h3>
-          <div class="pb-rounds">
-            ${bracketGroup('Round 1', PLAYOFF_ROUNDS.round1, 'Top score advances', byeBlock(top.slice(0, 2)) + round1.map((t) => bracketTeam(t, shown(t, PLAYOFF_ROUNDS.round1, r1Winner))).join(''))}
-            <i class="pb-arrow" aria-hidden="true"></i>
-            ${bracketGroup('Round 2', PLAYOFF_ROUNDS.round2, 'Top score is League Champion', `${round2.map((t) => bracketTeam(t, shown(t, PLAYOFF_ROUNDS.round2, champion))).join('')}${r1Winner ? '' : '<p class="pb-slot">Round 1 winner</p>'}`)}
-          </div>
-          ${out && week <= LAST_REGULAR_WEEK ? `<p class="pb-out">First team out: <b>${esc(out.team.name)}</b> (${esc(out.team.owner)}, ${record(out.team)})</p>` : ''}
-        </article>`;
-    }).join('');
-    const decided = champions.map((c) => c.champion);
-    const grand = decided.every(Boolean) ? pickWinner(decided, scoreIn(PLAYOFF_ROUNDS.cup)) : null;
-    const cup = bracketGroup('Champions Cup', PLAYOFF_ROUNDS.cup, 'Top score of the four is Grand Champion', champions.map(({ cfg, champion }) => (champion
-      ? bracketTeam(champion, { ...shown(champion, PLAYOFF_ROUNDS.cup, grand), odds: null })
-      : `<p class="pb-slot" style="--lc:var(--${cfg.theme})"><i class="dot" style="--c:var(--${cfg.theme})"></i>${esc(cfg.name)} champion</p>`)).join(''));
+      const box1 = `
+        <div class="road-box road-r1 ${side}" style="--lc:var(--${cfg.theme});--row:${i % 2 + 1}">
+          <h3 class="road-league"><img src="${cfg.badge}" alt="" width="22" height="22">${esc(cfg.name)}</h3>
+          <p class="road-round">Round 1 · <b>Week ${round1}</b></p>
+          ${r1.map((t) => roadTeam(t, shown(t, round1, r1Winner))).join('')}
+          <p class="road-note">Top score advances</p>
+          ${out && week <= LAST_REGULAR_WEEK ? `<p class="road-out">First out: <b>${esc(out.team.owner)}</b> (${record(out.team)})</p>` : ''}
+        </div>`;
+      const box2 = `
+        <div class="road-box road-r2 ${side}" style="--lc:var(--${cfg.theme});--row:${i % 2 + 1}">
+          <p class="road-round">League final · <b>Week ${round2}</b></p>
+          ${r2.map((t) => roadTeam(t, { ...shown(t, round2, champion), gold: champion === t })).join('')}
+          ${r1Winner ? '' : roadSlot('Round 1 winner')}
+          <p class="road-note">${champion ? `${esc(champion.team.owner)} is the ${esc(cfg.name)} champion` : 'Top score is League Champion'}</p>
+        </div>`;
+      return box1 + box2;
+    };
+    const cup = `
+      <div class="road-cup">
+        <img class="road-trophy" src="assets/img/champs/grand-champion.png" alt="" width="96" height="96">
+        <h3>Champions Cup</h3>
+        <p class="road-round">Week ${cupWeek} · top score of the four</p>
+        <div class="road-cup-teams">${leagues.map(({ cfg, champion }) => (champion
+          ? roadTeam(champion, { ...shown(champion, cupWeek, grand), odds: null, gold: grand === champion })
+          : roadSlot(`${cfg.name} champion`, cfg.theme))).join('')}</div>
+        <p class="road-note">${grand ? `${esc(grand.team.name)} (${esc(grand.team.owner)}) is the Grand Champion` : 'The Grand Champion gets a golden goat by their name'}</p>
+      </div>`;
+
+    // During the playoffs, the week's round leads as a race (B), above the bracket.
+    let race = '';
+    if (week >= round1 && week <= cupWeek) {
+      const scores = scoresByWeek.get(week);
+      const final = scores && [...scores.values()].every((s) => !s.open);
+      const of = scoreIn(week);
+      if (week === round1) {
+        race = leagues.map(({ cfg, r1 }) => raceCard('Round 1', `Round 1 · seeds 3–5 · top score advances`, cfg, r1, of, { final })).join('');
+      } else if (week === round2) {
+        race = leagues.filter((l) => l.r1Winner).map(({ cfg, r2 }) => raceCard('League final', 'League final · top score is League Champion', cfg, r2, of, { final })).join('');
+      } else if (champions.every(Boolean)) {
+        race = raceCard('Champions Cup', 'The four league champions · top score is Grand Champion', null, champions, of, { final });
+      }
+      if (race) race = `<h2 class="race-head">Week ${week} ${week === round1 ? 'Round 1' : week === round2 ? 'League finals' : 'Champions Cup'}${final ? ' results' : ', live'}</h2><div class="race-grid">${race}</div>`;
+    }
+
     body().innerHTML = `
       <p class="pw-status">${week <= LAST_REGULAR_WEEK
         ? `If the season ended today, using standings through ${week > 1 ? `Week ${week - 1}` : 'this week'}.`
         : grand ? 'Final playoff results.' : 'Playoffs are underway.'}</p>
       ${week <= LAST_REGULAR_WEEK && locked ? '<p class="pw-status">Percentages are each team\'s chance to win their league, from the Power Rankings.</p>' : ''}
-      <div class="pb-grid">${cards}</div>
-      <article class="panel pb-card pb-cup">${cup}</article>
-      <p class="fineprint">The top 5 teams in each league make the playoffs, seeded by overall record, then points for. Seeds 1 and 2 skip Round 1. In any round, an exact tie goes to bench points, then the higher seed.</p>`;
+      ${race}
+      <div class="road">${leagues.map(region).join('')}${cup}</div>
+      <p class="fineprint">The top 5 teams in each league make the playoffs, seeded by overall record, then points for. Seeds 1 and 2 skip Round 1. In any round, an exact tie goes to bench points, then the higher seed.${race ? ' While games are on, the race ranks teams by ESPN\'s projected final score; the bar shows points so far and the tick each team\'s projection.' : ''}</p>`;
     refreshWhileLive(scoresByWeek, token, () => renderPlayoffBracket(entries, week, body, token));
   }
 
@@ -4775,6 +4856,8 @@
       || a.t.pct - b.t.pct || a.t.seasonPf - b.t.seasonPf)[0].t;
   }
 
+  // The Drain: losing moves you down. Each league's two Round 1 games drain into its league final, and the
+  // four league losers funnel into the bowl, where the lowest score is the Ultimate Loser.
   async function renderToiletBowl(entries, week, body, token) {
     const seeded = playoffSeeds(entries);
     if (!seeded.some(({ teams }) => teams.some((t) => t.games))) {
@@ -4788,40 +4871,44 @@
       const s = scoreIn(w)(t);
       return { score: s && (s.started || !s.open) ? s.score : null, won: loser === t, lost: !!loser && loser !== t };
     };
-    const matchup = (pair, w, loser) => `<div class="tb-match">${pair.map((t) => bracketTeam(t, shown(t, w, loser))).join('<span class="tb-vs">vs</span>')}</div>`;
+    const vs = '<span class="tb-vs">vs</span>';
+    const slot = (t, w, loser, label) => (t ? bracketTeam(t, shown(t, w, loser)) : `<p class="pb-slot">${esc(label)}</p>`);
     const leagueLosers = [];
     const cards = seeded.map(({ cfg, teams }) => {
       const [six, seven, eight, nine] = teams.slice(5, 9);
-      const first = [six, nine];
-      const second = [seven, eight];
-      const firstLoser = pickLoser(first, scoreIn(round1));
-      const secondLoser = pickLoser(second, scoreIn(round1));
+      const firstLoser = pickLoser([six, nine], scoreIn(round1));
+      const secondLoser = pickLoser([seven, eight], scoreIn(round1));
       const leagueLoser = firstLoser && secondLoser ? pickLoser([firstLoser, secondLoser], scoreIn(round2)) : null;
       leagueLosers.push({ cfg, loser: leagueLoser });
-      const slot = (t, label) => (t ? bracketTeam(t, shown(t, round2, leagueLoser)) : `<p class="pb-slot">${label}</p>`);
+      const game = (pair, loser) => `<div class="tb-match tb-low drain-game">${pair.map((t) => bracketTeam(t, shown(t, round1, loser))).join(vs)}</div>`;
       return `
-        <article class="panel pb-card" style="--lc:var(--${cfg.theme})">
-          <h3 class="pb-league"><i class="dot" style="--c:var(--${cfg.theme})"></i>${esc(cfg.name)}</h3>
-          <div class="pb-rounds">
-            ${bracketGroup('Round 1', round1, 'Loser of each matchup advances', matchup(first, round1, firstLoser) + matchup(second, round1, secondLoser))}
-            <i class="pb-arrow" aria-hidden="true"></i>
-            ${bracketGroup('Round 2', round2, 'Loser goes to the final', `<div class="tb-match">${slot(firstLoser, 'Loser of 6 vs. 9')}<span class="tb-vs">vs</span>${slot(secondLoser, 'Loser of 7 vs. 8')}</div>`)}
-          </div>
+        <article class="panel drain-card" style="--lc:var(--${cfg.theme})">
+          <h3 class="road-league"><img src="${cfg.badge}" alt="" width="22" height="22">${esc(cfg.name)}</h3>
+          <p class="road-round">Round 1 · <b>Week ${round1}</b></p>
+          ${game([six, nine], firstLoser)}${game([seven, eight], secondLoser)}
+          <p class="drain-down">Losers sink</p>
+          <p class="road-round">League final · <b>Week ${round2}</b></p>
+          <div class="tb-match tb-low drain-game drain-final">${slot(firstLoser, round2, leagueLoser, 'Loser of 6 vs. 9')}${vs}${slot(secondLoser, round2, leagueLoser, 'Loser of 7 vs. 8')}</div>
+          <p class="drain-down">${leagueLoser ? `${esc(leagueLoser.team.owner)} goes to the bowl` : 'Loser to the bowl'}</p>
         </article>`;
     }).join('');
     const finalists = leagueLosers.map((l) => l.loser);
     const ultimate = finalists.every(Boolean) ? pickLoser(finalists, scoreIn(cup)) : null;
-    const final = bracketGroup('Toilet Bowl Final', cup, 'Lowest score of the four is the Ultimate Loser', leagueLosers.map(({ cfg, loser }) => (loser
-      ? bracketTeam(loser, shown(loser, cup, ultimate))
-      : `<p class="pb-slot"><i class="dot" style="--c:var(--${cfg.theme})"></i>${esc(cfg.name)} loser</p>`)).join(''));
     body().innerHTML = `
       <p class="pw-status">${week <= LAST_REGULAR_WEEK
         ? `If the season ended today, using standings through ${week > 1 ? `Week ${week - 1}` : 'this week'}.`
         : ultimate ? `Final results. The Ultimate Loser is ${esc(ultimate.team.name)} (${esc(ultimate.team.owner)}).` : 'The Toilet Bowl is underway.'}</p>
-      <div class="tb">
-        <div class="pb-grid">${cards}</div>
-        <article class="panel pb-card pb-cup">${final}</article>
-      </div>
+      <div class="drain">${cards}</div>
+      <div class="drain-funnel" aria-hidden="true"><svg viewBox="0 0 400 54" preserveAspectRatio="none"><path d="M50 0 C50 30 190 24 196 54 M150 0 C150 26 194 30 198 54 M250 0 C250 26 206 30 202 54 M350 0 C350 30 210 24 204 54" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/></svg></div>
+      <article class="panel bowl">
+        <img class="bowl-icon" src="assets/img/champs/ultimate-loser.png" alt="" width="80" height="80">
+        <h3>The Toilet Bowl</h3>
+        <p class="road-round">Week ${cup} · lowest score of the four is the Ultimate Loser</p>
+        <div class="tb-match tb-low bowl-teams">${leagueLosers.map(({ cfg, loser }) => (loser
+          ? bracketTeam(loser, shown(loser, cup, ultimate))
+          : `<p class="pb-slot" style="--lc:var(--${cfg.theme})"><i class="dot" style="--c:var(--${cfg.theme})"></i>${esc(cfg.name)} loser</p>`)).join('')}</div>
+        <p class="road-note">${ultimate ? `${esc(ultimate.team.owner)} takes home the golden plunger` : 'The Ultimate Loser gets a golden plunger by their name'}</p>
+      </article>
       <p class="fineprint">Seeds 6 to 9 in each league play for last, seeded by overall record, then points for. The lower score advances in each round. In an exact tie, the team with fewer bench points advances, then the lower seed.</p>`;
     refreshWhileLive(scoresByWeek, token, () => renderToiletBowl(entries, week, body, token));
   }
