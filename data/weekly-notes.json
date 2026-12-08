@@ -1,281 +1,284 @@
 {
  "season": 2026,
- "week": 12,
+ "week": 13,
  "teams": {
-  "lab-rats:6": {
+  "lab-rats:11": {
    "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 132.74. Beat Bryce 132.74–113.00. Beat Emma 132.74–124.74 (cross-league)."
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 101.52. Beat Nick 101.52–88.38. Beat Xenia 101.52–89.66 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=6",
-   "race": "You’re on the bubble heading into Week 13: 4th in Lab Rats, 1 game ahead of the first team out."
-  },
-  "lab-rats:1": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 113.00. Lost to Ryan 132.74–113.00. Lost to Darcy 126.42–113.00 (cross-league)."
-   },
-   "url": "#/lab-rats/matchups?week=12&team=1"
+   "url": "#/lab-rats/matchups?week=13&team=11"
   },
   "lab-rats:3": {
    "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 140.14. Lost to Trace 142.62–140.14. Beat Jenna 140.14–136.40 (cross-league)."
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 88.38. Lost to Karen 101.52–88.38. Lost to Kat 111.50–88.38 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=3",
-   "race": "You’re on the bubble heading into Week 13: 5th in Lab Rats, right on the playoff line."
+   "url": "#/lab-rats/matchups?week=13&team=3",
+   "race": "You’re on the bubble heading into Week 14: 7th in Lab Rats, 1 game behind the last playoff spot."
   },
-  "lab-rats:2": {
+  "lab-rats:1": {
    "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 142.62. Beat Nick 142.62–140.14. Beat Dago 142.62–132.86 (cross-league)."
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 113.84. Lost to Celina 118.56–113.84. Lost to Sidney 131.72–113.84 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=2",
-   "race": "You’re on the bubble heading into Week 13: 6th in Lab Rats, right on the playoff line."
+   "url": "#/lab-rats/matchups?week=13&team=1"
   },
   "lab-rats:7": {
    "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 95.52. Lost to Marsha 165.90–95.52. Lost to Craig 151.94–95.52 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 118.56. Beat Bryce 118.56–113.84. Lost to Kayla 124.32–118.56 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=7",
-   "race": "You’re on the bubble heading into Week 13: 3rd in Lab Rats, 1 game ahead of the first team out."
+   "url": "#/lab-rats/matchups?week=13&team=7",
+   "race": "You’re on the bubble heading into Week 14: 4th in Lab Rats, 1 game ahead of the first team out."
   },
-  "lab-rats:12": {
+  "lab-rats:2": {
    "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 165.90. Beat Celina 165.90–95.52. Lost to Ciana 179.40–165.90 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 89.26. Lost to Julia 107.78–89.26. Beat Destiny 89.26–89.20 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=12"
+   "url": "#/lab-rats/matchups?week=13&team=2",
+   "race": "You’re on the bubble heading into Week 14: 5th in Lab Rats, right on the playoff line."
   },
   "lab-rats:5": {
    "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 110.64. Beat Rocio 110.64–93.00. Lost to Jake 138.44–110.64 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 107.78. Beat Trace 107.78–89.26. Lost to Sarah 109.84–107.78 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=5",
-   "race": "You’re on the bubble heading into Week 13: 7th in Lab Rats, right on the playoff line."
+   "url": "#/lab-rats/matchups?week=13&team=5",
+   "race": "You’re on the bubble heading into Week 14: 6th in Lab Rats, right on the playoff line."
+  },
+  "lab-rats:12": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 131.42. Beat Rocio 131.42–122.80. Beat Courtney 131.42–124.26 (cross-league)."
+   },
+   "url": "#/lab-rats/matchups?week=13&team=12"
   },
   "lab-rats:4": {
    "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 93.00. Lost to Julia 110.64–93.00. Lost to Tiffany 123.54–93.00 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 122.80. Lost to Marsha 131.42–122.80. Beat Amanda 122.80–92.36 (cross-league)."
    },
-   "url": "#/lab-rats/matchups?week=12&team=4",
-   "race": "You’re on the bubble heading into Week 13: 8th in Lab Rats, 1 game behind the last playoff spot."
-  },
-  "molecular-mice:2": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 148.74. Beat Courtney 148.74–121.36. Beat Alan 148.74–94.14 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=2",
-   "race": "You’ve clinched a playoff spot in Molecular Mice!"
-  },
-  "molecular-mice:10": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 121.36. Lost to Sarah 148.74–121.36. Lost to Sloan 137.04–121.36 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=10",
-   "race": "You’ve clinched a playoff spot in Molecular Mice!"
-  },
-  "molecular-mice:8": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 164.50. Beat Amanda 164.50–97.82. Beat Darbie 164.50–125.34 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=8"
-  },
-  "molecular-mice:9": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 97.82. Lost to Destiny 164.50–97.82. Lost to Jen 153.60–97.82 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=9",
-   "race": "You’re out of the playoff race in Molecular Mice."
-  },
-  "molecular-mice:7": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 131.04. Lost to Sidney 163.32–131.04. Lost to Purcella 141.54–131.04 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=7"
-  },
-  "molecular-mice:3": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 163.32. Beat Kayla 163.32–131.04. Beat Daniel 163.32–110.20 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=3"
-  },
-  "molecular-mice:1": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 107.56. Beat Xenia 107.56–104.42. Lost to Laith 187.76–107.56 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=1"
-  },
-  "molecular-mice:5": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 104.42. Lost to Kat 107.56–104.42. Lost to Tisha 119.94–104.42 (cross-league)."
-   },
-   "url": "#/molecular-mice/matchups?week=12&team=5"
-  },
-  "genomic-gerbils:3": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 125.34. Lost to Laith 187.76–125.34. Lost to Destiny 164.50–125.34 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=3",
-   "race": "You’re on the bubble heading into Week 13: 7th in Genomic Gerbils, 2 games behind the last playoff spot."
-  },
-  "genomic-gerbils:1": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 187.76. Beat Darbie 187.76–125.34. Beat Kat 187.76–107.56 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=1"
-  },
-  "genomic-gerbils:4": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 85.46. Lost to Jen 153.60–85.46. Lost to Jana 103.54–85.46 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=4",
-   "race": "You’re out of the playoff race in Genomic Gerbils."
-  },
-  "genomic-gerbils:6": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 153.60. Beat Haley 153.60–85.46. Beat Amanda 153.60–97.82 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=6"
-  },
-  "genomic-gerbils:8": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 119.94. Beat Alan 119.94–94.14. Beat Xenia 119.94–104.42 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=8"
-  },
-  "genomic-gerbils:7": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 94.14. Lost to Tisha 119.94–94.14. Lost to Sarah 148.74–94.14 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=7"
-  },
-  "genomic-gerbils:5": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 110.20. Lost to Sloan 137.04–110.20. Lost to Sidney 163.32–110.20 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=5",
-   "race": "You’re on the bubble heading into Week 13: 6th in Genomic Gerbils, 1 game behind the last playoff spot."
-  },
-  "genomic-gerbils:9": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 137.04. Beat Daniel 137.04–110.20. Beat Courtney 137.04–121.36 (cross-league)."
-   },
-   "url": "#/genomic-gerbils/matchups?week=12&team=9"
-  },
-  "research-rodents:1": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 124.74. Beat Hoai-Nha 124.74–87.02. Lost to Ryan 132.74–124.74 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=1"
-  },
-  "research-rodents:6": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 87.02. Lost to Emma 124.74–87.02. Lost to Karen 155.02–87.02 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=6",
-   "race": "You’re on the bubble heading into Week 13: 9th in Research Rodents, 2 games behind the last playoff spot."
-  },
-  "research-rodents:5": {
-   "result": {
-    "title": "Week 12 final: you went 0-2",
-    "body": "You scored 132.86. Lost to Jake 138.44–132.86. Lost to Trace 142.62–132.86 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=5",
-   "race": "You’re on the bubble heading into Week 13: 8th in Research Rodents, 1 game behind the last playoff spot."
-  },
-  "research-rodents:3": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 138.44. Beat Dago 138.44–132.86. Beat Julia 138.44–110.64 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=3"
-  },
-  "research-rodents:7": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 136.40. Beat Darcy 136.40–126.42. Lost to Nick 140.14–136.40 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=7",
-   "race": "You’re on the bubble heading into Week 13: 6th in Research Rodents, 1 game behind the last playoff spot."
-  },
-  "research-rodents:9": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 126.42. Lost to Jenna 136.40–126.42. Beat Bryce 126.42–113.00 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=9",
-   "race": "You’re on the bubble heading into Week 13: 7th in Research Rodents, 1 game behind the last playoff spot."
-  },
-  "research-rodents:8": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 151.94. Lost to Ciana 179.40–151.94. Beat Celina 151.94–95.52 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=8"
-  },
-  "research-rodents:2": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 179.40. Beat Craig 179.40–151.94. Beat Marsha 179.40–165.90 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=2",
-   "race": "You’re on the bubble heading into Week 13: 5th in Research Rodents, 1 game ahead of the first team out."
-  },
-  "research-rodents:4": {
-   "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 123.54. Beat Rocio 123.54–93.00 (cross-league). Lost to Purcella 141.54–123.54 (cross-league)."
-   },
-   "url": "#/research-rodents/matchups?week=12&team=4"
-  },
-  "lab-rats:11": {
-   "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 155.02. Beat Hoai-Nha 155.02–87.02 (cross-league). Beat Jana 155.02–103.54 (cross-league)."
-   },
-   "url": "#/lab-rats/matchups?week=12&team=11",
-   "race": "You’re out of the playoff race in Lab Rats."
+   "url": "#/lab-rats/matchups?week=13&team=4",
+   "race": "You’re on the bubble heading into Week 14: 8th in Lab Rats, 1 game behind the last playoff spot."
   },
   "molecular-mice:4": {
    "result": {
-    "title": "Week 12 final: you went 1-1",
-    "body": "You scored 103.54. Beat Haley 103.54–85.46 (cross-league). Lost to Karen 155.02–103.54 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 129.98. Beat Destiny 129.98–89.20. Lost to Ryan 137.82–129.98 (cross-league)."
    },
-   "url": "#/molecular-mice/matchups?week=12&team=4"
+   "url": "#/molecular-mice/matchups?week=13&team=4"
+  },
+  "molecular-mice:8": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 89.20. Lost to Jana 129.98–89.20. Lost to Trace 89.26–89.20 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=8",
+   "race": "You’re on the bubble heading into Week 14: 5th in Molecular Mice, 1 game ahead of the first team out."
+  },
+  "molecular-mice:10": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 124.26. Lost to Kayla 124.32–124.26. Lost to Marsha 131.42–124.26 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=10"
+  },
+  "molecular-mice:7": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 124.32. Beat Courtney 124.32–124.26. Beat Celina 124.32–118.56 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=7",
+   "race": "You’re on the bubble heading into Week 14: 6th in Molecular Mice, 1 game behind the last playoff spot."
+  },
+  "molecular-mice:9": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 92.36. Lost to Kat 111.50–92.36. Lost to Rocio 122.80–92.36 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=9"
+  },
+  "molecular-mice:1": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 111.50. Beat Amanda 111.50–92.36. Beat Nick 111.50–88.38 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=1",
+   "race": "You’re on the bubble heading into Week 14: 7th in Molecular Mice, 2 games behind the last playoff spot."
+  },
+  "molecular-mice:3": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 131.72. Beat Xenia 131.72–89.66. Beat Bryce 131.72–113.84 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=3"
+  },
+  "molecular-mice:5": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 89.66. Lost to Sidney 131.72–89.66. Lost to Karen 101.52–89.66 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=5",
+   "race": "You’re out of the playoff race in Molecular Mice."
   },
   "genomic-gerbils:2": {
    "result": {
-    "title": "Week 12 final: you went 2-0",
-    "body": "You scored 141.54. Beat Kayla 141.54–131.04 (cross-league). Beat Tiffany 141.54–123.54 (cross-league)."
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 111.92. Lost to Haley 121.76–111.92. Beat Tiffany 111.92–89.12 (cross-league)."
    },
-   "url": "#/genomic-gerbils/matchups?week=12&team=2",
-   "race": "You’re on the bubble heading into Week 13: 5th in Genomic Gerbils, 1 game ahead of the first team out."
+   "url": "#/genomic-gerbils/matchups?week=13&team=2",
+   "race": "You’re on the bubble heading into Week 14: 5th in Genomic Gerbils, 2 games ahead of the first team out."
+  },
+  "genomic-gerbils:4": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 121.76. Beat Purcella 121.76–111.92. Beat Craig 121.76–117.92 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=4"
+  },
+  "genomic-gerbils:1": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 85.40. Lost to Tisha 167.52–85.40. Lost to Ciana 144.06–85.40 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=1",
+   "race": "You’ve clinched a playoff spot in Genomic Gerbils!"
+  },
+  "genomic-gerbils:8": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 167.52. Beat Laith 167.52–85.40. Beat Jenna 167.52–79.60 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=8"
+  },
+  "genomic-gerbils:6": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 109.16. Beat Daniel 109.16–52.30. Beat Dago 109.16–101.30 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=6",
+   "race": "You’ve clinched a playoff spot in Genomic Gerbils!"
+  },
+  "genomic-gerbils:5": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 52.30. Lost to Jen 109.16–52.30. Lost to Hoai-Nha 103.36–52.30 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=5",
+   "race": "You’re on the bubble heading into Week 14: 6th in Genomic Gerbils, 2 games behind the last playoff spot."
+  },
+  "genomic-gerbils:7": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 104.58. Lost to Sloan 128.24–104.58. Lost to Darcy 106.06–104.58 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=7",
+   "race": "You’re out of the playoff race in Genomic Gerbils."
+  },
+  "genomic-gerbils:9": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 128.24. Beat Alan 128.24–104.58. Beat Emma 128.24–98.88 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=9",
+   "race": "You’ve clinched a playoff spot in Genomic Gerbils!"
+  },
+  "research-rodents:4": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 89.12. Lost to Dago 101.30–89.12. Lost to Purcella 111.92–89.12 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=4"
+  },
+  "research-rodents:5": {
+   "result": {
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 101.30. Beat Tiffany 101.30–89.12. Lost to Jen 109.16–101.30 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=5",
+   "race": "You’re on the bubble heading into Week 14: 7th in Research Rodents, 2 games behind the last playoff spot."
+  },
+  "research-rodents:6": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 103.36. Beat Jenna 103.36–79.60. Beat Daniel 103.36–52.30 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=6",
+   "race": "You’re on the bubble heading into Week 14: 8th in Research Rodents, 2 games behind the last playoff spot."
+  },
+  "research-rodents:7": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 79.60. Lost to Hoai-Nha 103.36–79.60. Lost to Tisha 167.52–79.60 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=7",
+   "race": "You’re out of the playoff race in Research Rodents."
+  },
+  "research-rodents:3": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 120.32. Beat Craig 120.32–117.92. Beat Darbie 120.32–87.82 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=3"
+  },
+  "research-rodents:8": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 117.92. Lost to Jake 120.32–117.92. Lost to Haley 121.76–117.92 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=8"
+  },
+  "research-rodents:9": {
+   "result": {
+    "title": "Week 13 final: you went 1-1",
+    "body": "You scored 106.06. Lost to Ciana 144.06–106.06. Beat Alan 106.06–104.58 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=9",
+   "race": "You’re on the bubble heading into Week 14: 6th in Research Rodents, 2 games behind the last playoff spot."
+  },
+  "research-rodents:2": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 144.06. Beat Darcy 144.06–106.06. Beat Laith 144.06–85.40 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=2",
+   "race": "You’re on the bubble heading into Week 14: 5th in Research Rodents, 2 games ahead of the first team out."
+  },
+  "lab-rats:6": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 137.82. Beat Jana 137.82–129.98 (cross-league). Beat Darbie 137.82–87.82 (cross-league)."
+   },
+   "url": "#/lab-rats/matchups?week=13&team=6",
+   "race": "You’re on the bubble heading into Week 14: 3rd in Lab Rats, 2 games ahead of the first team out."
+  },
+  "molecular-mice:2": {
+   "result": {
+    "title": "Week 13 final: you went 2-0",
+    "body": "You scored 109.84. Beat Julia 109.84–107.78 (cross-league). Beat Emma 109.84–98.88 (cross-league)."
+   },
+   "url": "#/molecular-mice/matchups?week=13&team=2"
+  },
+  "research-rodents:1": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 98.88. Lost to Sloan 128.24–98.88 (cross-league). Lost to Sarah 109.84–98.88 (cross-league)."
+   },
+   "url": "#/research-rodents/matchups?week=13&team=1"
+  },
+  "genomic-gerbils:3": {
+   "result": {
+    "title": "Week 13 final: you went 0-2",
+    "body": "You scored 87.82. Lost to Jake 120.32–87.82 (cross-league). Lost to Ryan 137.82–87.82 (cross-league)."
+   },
+   "url": "#/genomic-gerbils/matchups?week=13&team=3",
+   "race": "You’re out of the playoff race in Genomic Gerbils."
   }
  },
  "records": {
-  "title": "Week 12: 3 new top-10 records",
-  "body": "Marsha’s 165.90: the 5th-most points in a loss ever. Tisha’s 9-game winning streak: the 5th-longest winning streak ever. Laith’s 187.76: the 8th-highest score ever."
+  "title": "Week 13: 5 new top-10 records",
+  "body": "Kayla beating Courtney by 0.06: the 5th-closest game ever. Trace beating Destiny by 0.06: the 5th-closest game ever. Daniel’s 52.30: the 6th-lowest score ever. Trace’s 9-game winning streak: the 6th-longest winning streak ever. Amanda’s 10-game losing streak: the 7th-longest losing streak ever."
  }
 }
