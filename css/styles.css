@@ -316,6 +316,12 @@ a.rc-score:hover .rc-margin { color: var(--text); }
 
 /* Fun facts: lab notebook on graph paper */
 .rc-funfact { --k: var(--lr-soft); background-color: var(--surface); }
+/* League previews: the league's color (set inline as --k) and its logo for an icon */
+.rc-preview { border-width: 2px; border-color: color-mix(in srgb, var(--k) 65%, var(--line)); }
+.rc-preview::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--k); }
+.rc-logo { padding: 0; object-fit: cover; background: var(--surface); border-width: 2px; border-color: var(--k); }
+.rc-head .rc-logo { width: 48px; height: 48px; }
+.re-sec-head .rc-logo { padding: 0; }
 .rc-funfact {
   background:
     linear-gradient(color-mix(in srgb, var(--dna) 9%, transparent) 1px, transparent 1px) 0 0 / 22px 22px,

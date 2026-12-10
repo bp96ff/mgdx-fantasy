@@ -2889,6 +2889,15 @@
     funfact: '<path d="M9 2.5h6M10 2.5v6.2L4.6 18.4A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.7-3.1L14 8.7V2.5" class="ink line"/><path d="M7.2 14h9.6l2.6 4.4a2 2 0 0 1-1.7 3.1H6.3a2 2 0 0 1-1.7-3.1z"/>',
   };
   const RECAP_HM = { game: 'Honorable mention', upset: 'Honorable mention', badbeat: 'Honorable mention', lucky: 'Honorable mention', dawg: 'Honorable mention', funfact: 'Fun fact', challenger: 'Honorable mention', bubble: 'Honorable mention' };
+  // League previews: one kind per league ("lr-preview"…), titled "<League> Preview", in the league's color, with
+  // its logo for an icon. Their extra blocks are more matchups to watch.
+  const RECAP_PREVIEWS = new Map(LEAGUES.map((l) => [`${l.theme}-preview`, l]));
+  for (const k of RECAP_PREVIEWS.keys()) RECAP_HM[k] = 'Also on the slate';
+  const recapIcon = (kind) => {
+    const l = RECAP_PREVIEWS.get(kind);
+    return l ? `<img class="rc-icon rc-logo" src="${esc(l.logo)}" alt="" aria-hidden="true">`
+      : `<svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true">${RECAP_ICONS[kind] || ''}</svg>`;
+  };
 
   // Doc formatting: *italic* and ~~struck~~
   const recapText = (s) => esc(s).replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -2989,9 +2998,9 @@
         ${recapCards(h).map((c) => recapCard(c, owners, week)).join('')}
       </div>`).join('');
     return `
-      <article class="rc-card rc-${esc(s.kind)}" data-kind="${esc(key)}">
+      <article class="rc-card rc-${esc(s.kind)}${RECAP_PREVIEWS.has(s.kind) ? ' rc-preview' : ''}" data-kind="${esc(key)}"${RECAP_PREVIEWS.has(s.kind) ? ` style="--k:var(--${RECAP_PREVIEWS.get(s.kind).theme})"` : ''}>
         <header class="rc-head">
-          <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true">${RECAP_ICONS[s.kind] || ''}</svg>
+          ${recapIcon(s.kind)}
           <h3>${recapText(s.label || '')}</h3>
         </header>
         ${hasText(s.body) ? `<div class="rc-body">${recapBody(s.body)}</div>` : ''}
@@ -3102,9 +3111,11 @@
   // sends the "recap is up" notification).
   const RECAP_KINDS = [['game', 'Game of the Week'], ['upset', 'Upset of the Week'], ['badbeat', 'Bad beat of the week'],
     ['lucky', 'Lucky team of the week'], ['dawg', 'Dawg of the week'], ['funfact', 'Fun fact of the week'],
-    ['challenger', 'A New Challenger Approaches'], ['bubble', 'Bubble Spotlight']];
+    ['challenger', 'A New Challenger Approaches'], ['bubble', 'Bubble Spotlight'],
+    ...[...RECAP_PREVIEWS].map(([k, l]) => [k, `${l.name} Preview`])];
   const RECAP_KIND_NAMES = Object.fromEntries(RECAP_KINDS);
-  const RECAP_KIND_COLORS = { game: 'dna', upset: 'rr', badbeat: 'loss', lucky: 'win', dawg: 'mm', funfact: 'dna', challenger: 'rr', bubble: 'bubble' };
+  const RECAP_KIND_COLORS = { game: 'dna', upset: 'rr', badbeat: 'loss', lucky: 'win', dawg: 'mm', funfact: 'dna', challenger: 'rr', bubble: 'bubble',
+    ...Object.fromEntries([...RECAP_PREVIEWS].map(([k, l]) => [k, l.theme])) };
   const newRecap = () => ({ intro: [], sections: ['game', 'upset', 'badbeat', 'lucky', 'dawg', 'funfact']
     .map((kind) => ({ kind, label: RECAP_KIND_NAMES[kind], body: [], hm: [] })) });
   const cloneRecap = (r) => {
@@ -3368,14 +3379,14 @@
     const funfact = s.kind === 'funfact';
     const hm = (s.hm || []).map((h, j) => `
       <div class="re-hm">
-        <div class="re-row"><p class="rc-hm-tag">${funfact ? `Fun fact #${j + 2}` : `Honorable mention ${j + 1}`}</p>
+        <div class="re-row"><p class="rc-hm-tag">${funfact ? `Fun fact #${j + 2}` : RECAP_PREVIEWS.has(s.kind) ? `Matchup ${j + 2}` : `Honorable mention ${j + 1}`}</p>
           <button type="button" class="btn-quiet danger" data-ed="hm-x" data-t="s${i}h${j}">Remove</button></div>
-        ${edBlockHtml(`s${i}h${j}`, h, funfact ? 'Another fun fact…' : 'An honorable mention…')}
+        ${edBlockHtml(`s${i}h${j}`, h, funfact ? 'Another fun fact…' : RECAP_PREVIEWS.has(s.kind) ? 'Another matchup to watch…' : 'An honorable mention…')}
       </div>`).join('');
     return `
       <section class="panel re-sec" data-s="${i}" style="--k:var(--${RECAP_KIND_COLORS[s.kind] || 'dna'})">
         <div class="re-row re-sec-head">
-          <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true">${RECAP_ICONS[s.kind] || ''}</svg>
+          ${recapIcon(s.kind)}
           <label class="select"><span class="sr-only">Kind of section</span><select data-kind-of="${i}">
             ${RECAP_KINDS.map(([k, name]) => `<option value="${k}"${k === s.kind ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
           <span class="re-move">
@@ -3387,7 +3398,7 @@
         <label class="re-label"><span>Title</span><input id="re-s${i}:label" data-f="s${i}:label" value="${esc(s.label || '')}" maxlength="120"></label>
         ${edBlockHtml(`s${i}`, s, 'What happened…')}
         ${hm}
-        <button type="button" class="btn-quiet re-add-hm" data-ed="hm-add" data-i="${i}">+ ${funfact ? 'Another fun fact' : 'Honorable mention'}</button>
+        <button type="button" class="btn-quiet re-add-hm" data-ed="hm-add" data-i="${i}">+ ${funfact ? 'Another fun fact' : RECAP_PREVIEWS.has(s.kind) ? 'Another matchup' : 'Honorable mention'}</button>
       </section>`;
   }
 
