@@ -894,6 +894,8 @@ td.c-score.over small, td.c-score.under small { color: #d5e0ea; }
 .bye-score { flex: none; }
 .bye-card .toggle { border-radius: 0 0 var(--radius) var(--radius); }
 .lineups.single { grid-template-columns: minmax(0, 560px); justify-content: center; }
+/* A three-team game: the odd lineup out sits centered under the other two */
+.lineups.xf-lineups > :last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 9px); }
 .wl.bye { border-color: var(--accent); color: var(--accent); }
 .pad { padding: 16px; }
 
@@ -956,6 +958,7 @@ td.c-score.over small, td.c-score.under small { color: #d5e0ea; }
   .pick { flex: 0 0 76px; padding: 10px 6px; }
   .subtabs a { padding: 10px 8px; }
   .lineups { grid-template-columns: 1fr; padding: 12px; }
+  .lineups.xf-lineups > :last-child:nth-child(odd):not(:first-child) { width: auto; justify-self: stretch; }
   .matchup-head { grid-template-columns: 1fr; gap: 8px; padding: 30px 14px 6px; }
   .vs-mark { display: none; }
   .side.left, .side.right { grid-template-columns: auto minmax(0, 1fr) auto; text-align: left; }
@@ -1896,7 +1899,7 @@ button.react-chip:hover { border-color: var(--accent); }
 }
 
 /* ===== Playoffs: Road to the Cup (this season; past seasons keep .pb-grid) ===== */
-.road, .race-grid { --gold: #f2c94c; }
+.road, .race-grid, .pm-dialog { --gold: #f2c94c; }
 .road { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 260px) minmax(0, 1fr) minmax(0, 1fr); gap: 18px 26px; align-items: center; margin-bottom: 14px; }
 .road-box { position: relative; min-width: 0; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--lc); grid-row: var(--row); }
 .road-r1.left { grid-column: 1; } .road-r2.left { grid-column: 2; } .road-r2.right { grid-column: 4; } .road-r1.right { grid-column: 5; }
@@ -1982,7 +1985,7 @@ button.react-chip:hover { border-color: var(--accent); }
 @media (max-width: 860px) { .race-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== Toilet Bowl: The Drain ===== */
-.drain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.drain { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 14px; }
 .drain-card { padding: 12px; border-top: 3px solid var(--lc); min-width: 0; }
 .drain-game { padding: 8px; border-radius: 10px; background: var(--bg-2); }
 .drain-game .pb-team { background: var(--surface); }
@@ -2000,3 +2003,67 @@ button.react-chip:hover { border-color: var(--accent); }
 .bowl .pb-team.won { border-color: #d9925b; box-shadow: inset 3px 0 0 #d9925b, 0 0 14px rgba(217, 146, 91, .3); }
 @media (max-width: 1100px) { .drain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .drain, .bowl-teams { grid-template-columns: minmax(0, 1fr); } .drain-funnel { display: none; } .bowl { border-radius: 14px 14px 40px 40px; } }
+
+/* ===== Playoffs and Toilet Bowl: click a game for its details ===== */
+[data-detail] { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+[data-detail]:hover, [data-detail]:focus-visible { border-color: var(--lc, var(--accent)); box-shadow: 0 0 0 1px var(--lc, var(--accent)), var(--shadow); outline: none; }
+.road-cup[data-detail]:hover, .road-cup[data-detail]:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), var(--shadow); }
+.bowl[data-detail] { --lc: #a0682b; }
+.road-box .road-note, .road-cup .road-note, .bowl .road-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+.road-cup .road-note, .bowl .road-note { justify-content: center; }
+.road-more { color: var(--lc, var(--accent)); font-weight: 700; white-space: nowrap; }
+.road-cup .road-more { color: var(--gold); }
+.drain-game[data-detail] { border: 1px solid transparent; }
+.pb-num.pb-live { display: flex; flex-direction: column; align-items: flex-end; }
+.pb-num.pb-live small { margin-top: 2px; font: 700 9px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+
+.pm-dialog {
+  width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+}
+.pm-dialog::backdrop { background: rgba(4, 10, 20, .7); backdrop-filter: blur(2px); }
+.pm-card { padding: 16px 16px 14px; border-top: 4px solid var(--lc); }
+.pm-card .race-top h3 { flex: 1; min-width: 0; font-size: 20px; }
+.pm-close { flex: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); color: var(--text); font-size: 15px; cursor: pointer; }
+.pm-close:hover { border-color: var(--lc); }
+.pm-round { margin: 8px 0 0; color: var(--lc); font: 700 12px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; }
+.pm-row { grid-template-columns: 16px 34px minmax(0, 1fr) auto; padding: 10px 12px; }
+.pm-row .avatar { width: 34px; height: 34px; }
+.pm-row .race-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-nums { display: flex; align-items: center; gap: 14px; }
+.pm-chance { min-width: 54px; color: var(--text); }
+.pm-card .road-slot { margin-top: 6px; }
+.pm-how { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.pm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pm-soon { opacity: .45; cursor: not-allowed; }
+.pm-foot small { color: var(--muted); font-size: 12px; }
+@media (max-width: 520px) {
+  .pm-row { grid-template-columns: 14px 28px minmax(0, 1fr) auto; gap: 4px 6px; padding: 8px; }
+  .pm-row .avatar { width: 28px; height: 28px; }
+  .pm-nums { gap: 8px; }
+  .pm-nums .race-pts { font-size: 17px; }
+  .pm-chance { min-width: 40px; }
+}
+
+/* Past seasons: two-league years, and Round 1 semifinals as two games in one box */
+.road-two .road-cup { grid-row: 1; }
+.road-game { padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg-2) 50%, transparent); }
+.road-game + .road-game { margin-top: 8px; }
+.road-game .tb-vs { display: block; margin: 3px 0; text-align: center; color: var(--muted); font: 700 10px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.road-game .road-team + .road-team { margin-top: 0; }
+.road-game .road-team { padding: 5px 7px; gap: 6px; }
+.road-game .road-team .avatar { display: none; }
+.road-game .pb-num { font-size: 16px; }
+
+/* ===== Placement Finals ===== */
+.pf-leagues { margin-bottom: 22px; }
+.pf-game { padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.pf-game + .pf-game { margin-top: 10px; }
+.pf-game .pb-team { background: var(--surface); }
+.pf-title { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font: 700 11px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pf-title b { color: var(--accent); }
+.pf-finals { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.pf-final { padding: 12px; border-top: 3px solid var(--accent); min-width: 0; }
+.pf-final .pf-title { font: 800 18px/1.1 var(--display); letter-spacing: .02em; color: var(--text); }
+.pf-final .pf-title .road-more { font: 700 12px/1.6 var(--font); letter-spacing: 0; text-transform: none; }
+.pf-final .tb-match > * + * { margin-top: 6px; }
