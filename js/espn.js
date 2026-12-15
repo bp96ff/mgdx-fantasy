@@ -94,14 +94,31 @@
     const members = new Map((d.members || []).map((m) => [m.id, m]));
     const currentWeek = d.status.currentMatchupPeriod;
     // ESPN's pointsFor skips bye weeks; we count completed bye-week scores too.
+    // Only the regular season counts: the league runs its own playoffs, not ESPN's.
+    const lastRegular = d.settings.scheduleSettings.matchupPeriodCount;
     const byePts = new Map();
+    const tally = new Map(); // teamId -> the regular season's record, in ESPN's record.overall shape
+    const tallyOf = (id) => tally.get(id) || tally.set(id, { wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 }).get(id);
     for (const m of d.schedule || []) {
+      if (m.matchupPeriodId > lastRegular) continue;
       if (!m.away && m.home && m.matchupPeriodId < currentWeek) {
         byePts.set(m.home.teamId, (byePts.get(m.home.teamId) || 0) + (m.home.totalPoints || 0));
       }
+      if (m.home && m.away && m.winner && m.winner !== 'UNDECIDED') {
+        for (const [side, me, opp] of [['HOME', m.home, m.away], ['AWAY', m.away, m.home]]) {
+          const r = tallyOf(me.teamId);
+          r[m.winner === 'TIE' ? 'ties' : m.winner === side ? 'wins' : 'losses']++;
+          r.pointsFor += me.totalPoints || 0;
+          r.pointsAgainst += opp.totalPoints || 0;
+        }
+      }
     }
+    // Once the playoffs start, a team's record is the one it finished the regular season with.
+    const playoffsOn = !ARCHIVE && currentWeek > lastRegular;
     const teams = d.teams.map((t) => {
-      const rec = t.record.overall;
+      const own = t.record.overall;
+      const rec = playoffsOn && tally.has(t.id) ? Object.assign({}, own, tally.get(t.id)) : own;
+      if (rec !== own) rec.percentage = (rec.wins + rec.ties / 2) / (rec.wins + rec.losses + rec.ties);
       // Co-owned teams show the secondary owner (the commissioner is primary on some teams).
       const owners = t.owners || [];
       const ownerId = owners.find((o) => o !== t.primaryOwner) || t.primaryOwner || owners[0];
@@ -295,11 +312,13 @@
     return { week, period, games, isCurrent, upcoming: week > league.currentWeek };
   }
 
-  // Results for every team across the season (for Last 5 and team schedules).
+  // Results for every team across the regular season (for Last 5 and team schedules). ESPN's own playoff
+  // pairings are left out: the league's playoffs are drawn by the site (playoffSlate in js/app.js).
   async function getResults(league) {
     const d = await getJSON(`${BASE}/segments/0/leagues/${league.id}?view=mMatchupScore`, 120000);
     const byTeam = new Map(league.teams.map((t) => [t.id, []]));
     for (const m of d.schedule) {
+      if (m.matchupPeriodId > league.regularSeasonWeeks) continue;
       const sides = [['home', m.home, m.away], ['away', m.away, m.home]];
       for (const [side, me, opp] of sides) {
         if (!me || !byTeam.has(me.teamId)) continue;
@@ -326,7 +345,7 @@
   async function getRosters(league, week = league.currentWeek) {
     const period = lastPeriodOf(league, week);
     const [d, pro] = await Promise.all([
-      getJSON(`${BASE}/segments/0/leagues/${league.id}?view=mRoster&scoringPeriodId=${period}`, 120000),
+      getJSON(`${BASE}/segments/0/leagues/${league.id}?view=mRoster&scoringPeriodId=${period}`, 30000),
       getProTeams(),
     ]);
     const map = new Map();

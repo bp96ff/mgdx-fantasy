@@ -48,6 +48,19 @@ async function main() {
     return;
   }
 
+  // Finished playoff weeks: getResults covers the regular season only, so their scores come from the scoreboard.
+  const playoffScores = {}; // key -> { week: points }
+  for (let w = PROJECTIONS.LAST_REGULAR_WEEK + 1; w < week; w++) {
+    const boards = await Promise.all(o.leagues.map((l) => ESPN.getMatchups(l, w)));
+    o.leagues.forEach((l, i) => {
+      for (const g of boards[i].games) {
+        for (const s of [g.home, g.away]) {
+          if (s) (playoffScores[`${l.slug}:${s.team.id}`] = playoffScores[`${l.slug}:${s.team.id}`] || {})[w] = s.score;
+        }
+      }
+    });
+  }
+
   const teams = [];
   const games = {};
   const live = {};
@@ -70,7 +83,7 @@ async function main() {
         pf: t.pf,
         players: roster.starters.concat(roster.bench).filter((p) => p.id),
         slotCounts: l.slotCounts,
-        scores: Object.fromEntries(list.filter((r) => r.result || r.bye).map((r) => [r.week, r.pf])),
+        scores: { ...Object.fromEntries(list.filter((r) => r.result || r.bye).map((r) => [r.week, r.pf])), ...playoffScores[key] },
       });
       for (const r of list) if (r.opp) addGame(r.week, key, `${l.slug}:${r.opp.id}`);
       for (const x of cross.byTeam.get(key) || []) {

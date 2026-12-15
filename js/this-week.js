@@ -1,12 +1,16 @@
 // The card math behind Home's This Week tab, shared by the site and tools/run-this-week.js.
 (function () {
-  const { resolveWeek } = window.SEASON_DATA;
+  const { resolveWeek, playoffWeekGames, groupChances } = window.SEASON_DATA;
 
   const preGame = (side) => (side.lineup ? side.lineup.starters.reduce((sum, p) => sum + (p.proj || 0), 0) : null);
   const stillPlaying = (side) => !!side.lineup && side.lineup.starters.some((p) => p.id && (p.game.state === 'pre' || p.game.state === 'live'));
 
-  // Every game this week, in-league and cross-league, with each team's score and lineup.
+  // Every game this week, in-league and cross-league, with each team's score and lineup. In the playoffs:
+  // the league's own games, which can have three or four teams (ESPN's pairings aren't the league's).
   async function thisWeekGames(leagues, week) {
+    if (!window.MGDX.ARCHIVE && week > leagues[0].regularSeasonWeeks) {
+      return { ...await playoffWeekGames(leagues, week), crossOk: true, playoffs: true };
+    }
     const weekData = await Promise.all(leagues.map((l) => ESPN.getMatchups(l, week)));
     const sides = new Map();
     const byeTeams = [];
@@ -141,9 +145,19 @@
 
   // While games are in progress everything is judged on ESPN's projected final scores; after that, on actual scores.
   // prev is the standing before this week ({} for Week 1). Without it, the movers and streaks cards are left out.
-  function thisWeekAwards({ sides, games }, live, prev) {
+  // playoffs: games of two to four teams. The winner is the top score and the loser is the runner-up, an upset goes by
+  // the winner's chance before kickoff, and the standings are done, so there are no movers or streaks.
+  function thisWeekAwards({ sides, games, playoffs = false }, live, prev) {
     const val = (s) => (live ? s.proj : s.score);
-    const played = games.filter((g) => val(g.a) > 0 && val(g.b) > 0).map((g) => {
+    const played = playoffs ? games.filter((g) => g.teams.every((s) => val(s) > 0)).map((g) => {
+      const ranked = (!live && g.order) || g.teams.slice().sort((a, b) => val(b) - val(a));
+      const [high, low] = ranked;
+      const known = g.teams.every((s) => preGame(s) > 0);
+      const chances = known ? groupChances(g.teams, (s) => ({ score: 0, proj: preGame(s) })) : null;
+      const chance = known ? chances.get(high) : null;
+      const favorite = known && Math.max(...g.teams.map(preGame)) === preGame(high);
+      return { high, low, link: g.link, margin: val(high) - val(low), gap: known && !favorite ? 1 - chance : 0, chance };
+    }) : games.filter((g) => val(g.a) > 0 && val(g.b) > 0).map((g) => {
       const [high, low] = val(g.a) >= val(g.b) ? [g.a, g.b] : [g.b, g.a];
       const pre = [preGame(high), preGame(low)];
       return { high, low, link: g.link, margin: val(high) - val(low), gap: pre[0] != null && pre[1] != null ? pre[1] - pre[0] : 0 };
@@ -172,10 +186,11 @@
     const vsProj = usable ? scored.filter((s) => preGame(s) > 0)
       .map((s) => ({ side: s, score: val(s), pre: preGame(s), diff: val(s) - preGame(s) }))
       .sort((a, b) => b.diff - a.diff) : [];
-    const standing = prev ? nextStanding(prev, sides, games, val) : null;
+    const standing = playoffs ? prev || null : prev ? nextStanding(prev, sides, games, val) : null;
     return {
+      playoffs,
       standing,
-      ...(standing ? seasonCards(prev, standing, sides) : { movers: null, streaks: null }),
+      ...(standing && !playoffs ? seasonCards(prev, standing, sides) : { movers: null, streaks: null }),
       managers: ranked && ranked.slice(0, 3),
       bottomManagers: ranked && ranked.slice(-3).reverse(),
       over: vsProj.filter((x) => x.diff >= 0.05).slice(0, 3),

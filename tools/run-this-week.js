@@ -15,7 +15,8 @@ const OUTPUT = path.join(dataDir, 'this-week.json');
 
 const two = (n) => Math.round(n * 100) / 100;
 const ref = (side) => [`${side.league.slug}:${side.team.id}`, two(side.score)];
-const game = (g) => (g ? { high: ref(g.high), low: ref(g.low), link: g.link, margin: two(g.margin), gap: two(g.gap) } : null);
+const game = (g) => (g ? { high: ref(g.high), low: ref(g.low), link: g.link, margin: two(g.margin), gap: two(g.gap),
+  ...(g.chance != null ? { chance: Math.round(g.chance * 10000) / 10000 } : {}) } : null); // chance: playoff games only
 const sweep = (x) => (x ? { team: ref(x.side), games: x.games.map((g) => ({ opp: ref(g.opp), link: g.link })) } : null);
 const move = (m) => [ref(m.side)[0], m.from, m.to];
 const streak = (x) => [ref(x.side)[0], x.length];

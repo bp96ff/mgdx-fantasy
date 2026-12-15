@@ -4,6 +4,7 @@
   // A past season's page (for example 2023.html) reads that season's saved files.
   const DATA = ARCHIVE ? ARCHIVE.dir : 'data/';
   const { loadAllLeagues, resolveWeek, overallRecords, crossSchedules, applyOverall } = window.SEASON_DATA;
+  const { LAST_REGULAR_WEEK, PLAYOFF_ROUNDS, playoffSeeds, playoffScores, groupChances, finishOrder, playoffSlate, playoffCardId, playoffMatchupHref } = window.SEASON_DATA;
   const { thisWeekGames, thisWeekAwards, stillPlaying } = window.THIS_WEEK;
   const main = document.getElementById('main');
   // Sign-in, posts, reactions and custom logos (js/account.js). Only the current season's page loads it.
@@ -3256,7 +3257,7 @@
         for (const g of weekData[i].games) {
           for (const s of [g.home, g.away]) if (s) sides.set(`${l.slug}:${s.team.id}`, s);
           if (g.bye) byeTeams.push({ league: l, team: g.home.team });
-          else add(g.home, g.away, l.slug, false);
+          else if (week <= l.regularSeasonWeeks) add(g.home, g.away, l.slug, false); // ESPN's playoff pairings aren't the league's
         }
       });
       for (const sec of sheet ? resolveWeek(sheet, leagues, byeTeams) : []) {
@@ -3933,7 +3934,7 @@
   // Each team's rank and record after every completed week.
   function weeklyRanks(league, results) {
     const weeks = [];
-    for (let w = 1; w < league.currentWeek; w++) weeks.push(w);
+    for (let w = 1; w < league.currentWeek && w <= LAST_REGULAR_WEEK; w++) weeks.push(w);
     const teams = league.teams.slice().sort((a, b) => a.id - b.id); // color follows the team, not its rank
     const ranks = new Map(teams.map((t) => [t.id, []]));
     const records = new Map(teams.map((t) => [t.id, []]));
@@ -4521,23 +4522,6 @@
   }
 
   // ---------- playoff bracket ----------
-  const LAST_REGULAR_WEEK = 14;
-  const PLAYOFF_ROUNDS = { round1: 15, round2: 16, cup: 17 };
-
-  // Each league's order by overall record, then PF, counting regular-season weeks only.
-  function playoffSeeds(entries) {
-    const final = (r) => r.week <= LAST_REGULAR_WEEK && (r.bye || r.result);
-    return LEAGUES.map((cfg) => {
-      const teams = entries.filter((e) => e.league.slug === cfg.slug).map((e) => {
-        const own = (e.results || []).filter(final);
-        const games = own.filter((r) => r.result).concat((e.team.crossGames || []).filter(final));
-        const wins = games.filter((g) => g.result === 'W').length + games.filter((g) => g.result === 'T').length / 2;
-        return { ...e, pct: games.length ? wins / games.length : 0, seasonPf: own.reduce((sum, r) => sum + r.pf, 0), games: games.length };
-      }).sort((a, b) => b.pct - a.pct || b.seasonPf - a.seasonPf);
-      teams.forEach((t, i) => { t.seed = i + 1; });
-      return { cfg, teams };
-    });
-  }
 
   // Seeds are set once every team's last regular-season games (in-league and cross-league) are final.
   function seedsFinal(entries, week) {
@@ -4545,22 +4529,6 @@
     const done = (r) => r.week === LAST_REGULAR_WEEK && (r.bye || r.result);
     return entries.every((e) => (e.results || []).some(done)
       && (!(e.team.crossGames || []).some((g) => g.week === LAST_REGULAR_WEEK) || e.team.crossGames.some(done)));
-  }
-
-  // ESPN schedules no playoff games, so a team's score comes from its roster for that week.
-  async function playoffScores(leagues, week) {
-    const rosters = await Promise.all(leagues.map((l) => ESPN.getRosters(l, week)));
-    const scores = new Map();
-    leagues.forEach((l, i) => {
-      for (const [id, { starters, bench }] of rosters[i].byTeam) {
-        const points = (list) => list.reduce((sum, p) => sum + (p.id ? p.points : 0), 0);
-        const open = starters.some((p) => p.id && (p.game.state === 'pre' || p.game.state === 'live'));
-        // proj: ESPN's projected final, points so far plus projections for starters yet to play.
-        const proj = starters.reduce((sum, p) => sum + (p.id ? (p.hasPlayed ? p.points : p.proj) : 0), 0);
-        scores.set(`${l.slug}:${id}`, { score: points(starters), proj, bench: points(bench.filter((p) => p.slotId === 20)), open, started: starters.some((p) => p.points) });
-      }
-    });
-    return scores;
   }
 
   // Scores for each playoff round that has reached its week.
@@ -4575,9 +4543,10 @@
     return { scoresByWeek, scoreIn };
   }
 
-  function refreshWhileLive(scoresByWeek, token, redraw) {
+  // always: refresh through the whole week, not just while games are on.
+  function refreshWhileLive(scoresByWeek, token, redraw, always = false) {
     const inProgress = [...scoresByWeek.values()].some((scores) => [...scores.values()].some((s) => s.open && s.started));
-    if (!inProgress || !LIVE_REFRESH_MS) return;
+    if (!(inProgress || always) || !LIVE_REFRESH_MS) return;
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(async function tick() {
       if (token !== renderToken) return;
@@ -4633,37 +4602,6 @@
   }
   const roadSlot = (text, theme) => `<p class="road-slot"${theme ? ` style="--lc:var(--${theme})"` : ''}><i aria-hidden="true"></i>${esc(text)}</p>`;
 
-  // Chance each team finishes first in a "top score wins" game (low: last, for the Toilet Bowl), from ESPN's
-  // projected finals. Each final varies around its projection by 2.2·√(points still to play), the same spread as
-  // the matchup cards (ESPN.winProb). A fixed seed keeps the numbers steady between refreshes.
-  function groupChances(group, scoreOf, low = false) {
-    const rows = group.map((t) => {
-      const s = scoreOf(t) || { score: 0, proj: 0 };
-      const mean = Math.max(s.proj, s.score);
-      return { mean, sd: 2.2 * Math.sqrt(Math.max(0, mean - s.score)) };
-    });
-    const firsts = rows.map(() => 0);
-    let seed = 20261215;
-    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
-    const N = 20000;
-    for (let n = 0; n < N; n++) {
-      let best = -1;
-      let bestV = 0;
-      rows.forEach((r, i) => {
-        const v = r.mean + r.sd * Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
-        if (best < 0 || (low ? v < bestV : v > bestV)) { best = i; bestV = v; }
-      });
-      firsts[best]++;
-    }
-    return new Map(group.map((t, i) => [t, firsts[i] / N]));
-  }
-
-  // Where "View matchup" goes for a playoff game. Playoff matchup pages come in Week 15; until then, none.
-  // key: the game's detail key, e.g. "lab-rats:r1", "cup", "lab-rats:t1a", "bowl".
-  function playoffMatchupHref(key, week) { // eslint-disable-line no-unused-vars
-    return null;
-  }
-
   // The details for one bracket game, opened by clicking its card: every team with its record and points for,
   // and once the game's week arrives, its score, ESPN's projection, its chance and a bar for points so far
   // (the tick is the projection). g: { key, title, round, sub, theme, badge, teams, slots, w, scoreOf, winner,
@@ -4709,7 +4647,7 @@
           ? (final ? 'Sorted by final score. The bar is each team\'s points.' : `Sorted by ESPN's projected final. ${g.chances ? 'Chances come from each team\'s projection and how many points it still has to play.' : ''} The bar is points so far; the tick is the projection.`)
           : g.chances ? `${esc(g.chanceLabel[0].toUpperCase() + g.chanceLabel.slice(1))} is each team's chance to win its league, from the Power Rankings.` : 'Scores and chances show here once the game\'s week starts.'}</p>
         <div class="pm-foot">
-          ${href ? `<a class="btn" href="${href}">View matchup</a>` : '<span class="btn pm-soon" aria-disabled="true">View matchup</span><small>Matchup pages open in Week 15</small>'}
+          <a class="btn" href="${href}">View matchup</a>
         </div>
       </div>`;
   }
@@ -5156,14 +5094,7 @@
     const { scoresByWeek, scoreIn } = await bracketScores(week);
     if (token !== renderToken) return;
     const { round1, round2, cup } = PLAYOFF_ROUNDS;
-    // A finished game's teams in order of finish (null until it's final). low: the lower score first.
-    const order = (group, w, low = false) => {
-      const s = scoreIn(w);
-      if (group.some((t) => !t || !s(t) || s(t).open)) return null;
-      return group.slice().sort((a, b) => (low
-        ? s(a).score - s(b).score || s(a).bench - s(b).bench || b.seed - a.seed
-        : s(b).score - s(a).score || s(b).bench - s(a).bench || a.seed - b.seed));
-    };
+    const order = (group, w, low = false) => finishOrder(group, scoreIn(w), low);
     const leagues = seeded.map(({ cfg, teams }) => {
       const top = teams.slice(0, 5);
       const r1 = order(top.slice(2, 5), round1);
@@ -5537,7 +5468,7 @@
     const r2 = (n) => Math.round(n * 100) / 100;
     const allDiffs = pool.prior.weeks.concat(before).filter((w) => w.proj > 0).map((w) => r2(w.pf - w.proj));
     for (const [name, list, better, words] of [['Biggest Overperformers', a.over, high, 'biggest overperformance'], ['Biggest Underperformers', a.under, low, 'biggest underperformance']]) {
-      if (!card(name) || !list) continue;
+      if (!card(name) || !list || a.playoffs) continue;
       const els = [...card(name).querySelectorAll('.tw-list > li > .tw-team')];
       list.forEach((x, i) => tag(els[i], rankOf(r2(x.diff), allDiffs, list.filter((o) => o !== x).map((o) => r2(o.diff)), better), 30, words));
     }
@@ -5545,6 +5476,7 @@
       const c = card(name);
       if (c && side) tag(c.querySelectorAll('.tw-game > .tw-team')[i], rankOf(side.score, pool, [], better), limit, words);
     };
+    if (a.playoffs) return; // Records' game and lineup lists cover the regular season only
     if (a.badBeat) one('Best Losing Score', 1, a.badBeat.low, weeksWhere((w) => has(w, 'L')), high, 30, 'most points in a loss');
     if (a.luckyWin) one('Lowest Winning Score', 0, a.luckyWin.high, weeksWhere((w) => has(w, 'W')), low, 30, 'fewest points in a win');
     if (a.lostBoth) one('Most Points, Lost Both', 0, a.lostBoth.side, weeksWhere((w) => swept(w, 'L')), high, 15, 'most points in an 0-2 week');
@@ -5607,13 +5539,14 @@
         proj: score,
       };
     };
-    const game = (g) => (g ? { high: side(g.high), low: side(g.low), link: g.link, margin: g.margin, gap: g.gap } : null);
+    const game = (g) => (g ? { high: side(g.high), low: side(g.low), link: g.link, margin: g.margin, gap: g.gap, chance: g.chance } : null);
     const sweep = (x) => (x ? { side: side(x.team), games: x.games.map((g) => ({ opp: side(g.opp), link: g.link })) } : null);
     const move = ([key, from, to]) => ({ side: side([key, 0]), from, to });
     const streak = ([key, length]) => ({ side: side([key, 0]), length });
     const manager = ([key, actual, potential]) => ({ side: side([key, actual]), actual, potential });
     const vsProj = ([key, score, pre]) => ({ side: side([key, score]), score, pre, diff: score - pre });
     return {
+      playoffs: !ARCHIVE && week > LAST_REGULAR_WEEK,
       lowest: saved.lowest.map(side),
       lostBoth: sweep(saved.lostBoth),
       wonBoth: sweep(saved.wonBoth),
@@ -5696,7 +5629,7 @@
         ${twCard('Lowest Scores', `<ol class="tw-list">${a.lowest.map((t) => `<li>${twTeam(t, week, live)}</li>`).join('')}</ol>`)}
         ${twGameCard('Closest Game', a.closest, a.closest && `${live ? 'Projected margin' : 'Decided by'} ${pts(a.closest.margin)}`, week, live)}
         ${twGameCard('Biggest Blowout', a.blowout, a.blowout && `${live ? 'Projected to win by' : 'Won by'} ${pts(a.blowout.margin)}`, week, live)}
-        ${twGameCard('Biggest Upset', u, u && `Projected to lose by ${f1(u.gap)} before kickoff, ${live ? 'now projected to win by' : 'won by'} ${pts(u.margin)}`, week, live)}
+        ${twGameCard('Biggest Upset', u, u && `${a.playoffs ? `Had a ${oddsPct(u.chance)} chance` : `Projected to lose by ${f1(u.gap)}`} before kickoff, ${live ? 'now projected to win by' : 'won by'} ${pts(u.margin)}`, week, live)}
         ${twGameCard('Best Losing Score', a.badBeat, a.badBeat && `${live ? 'Projected to lose despite' : 'Lost despite scoring'} ${pts(live ? a.badBeat.low.proj : a.badBeat.low.score)}`, week, live)}
         ${twSweepCard('Most Points, Lost Both', a.lostBoth, live ? 'Projected to lose to' : 'Lost to', week, live)}
         ${twSweepCard('Fewest Points, Won Both', a.wonBoth, live ? 'Projected to beat' : 'Beat', week, live)}
@@ -5708,7 +5641,7 @@
         ${twMoversCard(a.movers, week, live)}
         ${twStreaksCard(a.streaks, week, live)}
       </div>
-      <p class="fineprint">Covers in-league and cross-league games across all four leagues${crossOk ? '' : ' (cross-league games are unavailable right now, so only in-league games are shown)'}. While games are in progress, teams are ranked by ESPN's live projected final score, which counts points already scored plus projections for players yet to finish. The biggest upset, overperformers and underperformers compare that with what each team's starters were projected to score before the week began. Gold tags mark a final result that made one of the all-time lists on Archives &gt; Records, ranked as of that week.</p>`;
+      <p class="fineprint">${a.playoffs ? 'Covers the playoffs, Toilet Bowl and placement games across all four leagues. In games of three or four teams, the margin is between the top two scores and the runner-up is the loser shown; in the Toilet Bowl, the higher score counts as the win. The biggest upset is the winner with the lowest chance before kickoff. ' : ''}${a.playoffs ? '' : `Covers in-league and cross-league games across all four leagues${crossOk ? '' : ' (cross-league games are unavailable right now, so only in-league games are shown)'}. `}While games are in progress, teams are ranked by ESPN's live projected final score, which counts points already scored plus projections for players yet to finish. ${a.playoffs ? 'Overperformers' : 'The biggest upset, overperformers'} and underperformers compare that with what each team's starters were projected to score before the week began. Gold tags mark a final result that made one of the all-time lists on Archives &gt; Records, ranked as of that week.</p>`;
     bindWeekSelect();
     attachReactions(body(), [...body().querySelectorAll('.tw-card[data-card]')].map((el) => ({
       el, target: `snap:${SEASON}:w${week}:${slugify(el.dataset.card)}`,
@@ -5799,6 +5732,26 @@
     draw();
   }
 
+  // Every team with its league, regular-season results and overall rank: the saved standings, or live data while
+  // they're out of date. { week, entries: [{ team, league, results, rank }] }
+  async function seasonEntries() {
+    const file = await lockedStandings();
+    if (file) {
+      const entries = LEAGUES.flatMap((cfg) => {
+        const { league, results } = lockedLeague(file, cfg);
+        return league.teams.map((team) => ({ team, league, results: results.get(team.id) }));
+      });
+      entries.sort((a, b) => b.team.pct - a.team.pct || b.team.pf - a.team.pf);
+      entries.forEach((e, i) => { e.rank = i + 1; });
+      return { week: file.week, entries };
+    }
+    const o = await overallRecords();
+    const results = await Promise.all(o.leagues.map((l) => ESPN.getResults(l)));
+    const entries = rankAllTeams(o); // standings rank stays with the team when re-sorted
+    entries.forEach((e) => { e.results = results[o.leagues.findIndex((l) => l.slug === e.league.slug)].get(e.team.id); });
+    return { week: o.currentWeek, entries };
+  }
+
   async function renderHome(sub, params) {
     const token = ++renderToken;
     document.body.dataset.theme = 'home';
@@ -5822,27 +5775,8 @@
         await renderThisWeek(body, token, params);
         return;
       }
-      const file = await lockedStandings();
+      const { week, entries } = await seasonEntries();
       if (token !== renderToken) return;
-      let week;
-      let entries;
-      if (file) {
-        week = file.week;
-        entries = LEAGUES.flatMap((cfg) => {
-          const { league, results } = lockedLeague(file, cfg);
-          return league.teams.map((team) => ({ team, league, results: results.get(team.id) }));
-        });
-        entries.sort((a, b) => b.team.pct - a.team.pct || b.team.pf - a.team.pf);
-        entries.forEach((e, i) => { e.rank = i + 1; });
-      } else {
-        const o = await overallRecords();
-        if (token !== renderToken) return;
-        week = o.currentWeek;
-        const results = await Promise.all(o.leagues.map((l) => ESPN.getResults(l)));
-        if (token !== renderToken) return;
-        entries = rankAllTeams(o); // standings rank stays with the team when re-sorted
-        entries.forEach((e) => { e.results = results[o.leagues.findIndex((l) => l.slug === e.league.slug)].get(e.team.id); });
-      }
       document.getElementById('home-eyebrow').textContent = ARCHIVE ? `${SEASON} season · Final` : `${SEASON} · Week ${week}`;
       if (sub === 'final-standings') {
         await renderSeasonFinal(body, token);
@@ -5956,7 +5890,7 @@
     const game = (results.get(team.id) || []).find((r) => r.week === week);
     const stat = (label, value, cls = '') => `<div class="ts-stat"><span class="ws-label">${label}</span><b class="ts-val ${cls}">${value}</b></div>`;
     let stats;
-    if (week < league.currentWeek) stats = stat(`Week ${week} final score`, game ? f2(game.pf) : '—');
+    if (week < league.currentWeek) stats = stat(`Week ${week} final score`, game ? f2(game.pf) : week > LAST_REGULAR_WEEK ? f2(livePts) : '—');
     else if (week > league.currentWeek) stats = stat(`Week ${week} projected score`, f1(projPts));
     else stats = stat(`Week ${week} current score`, f2(livePts), 'ts-live') + stat('Projected', f1(projPts));
     return `<section class="panel team-score">${stats}</section>`;
@@ -5987,8 +5921,42 @@
       </div>`;
   }
 
+  // A playoff week's card: everyone else in the team's game, and its chance to win (or where it finished).
+  function playoffScoreCard(league, team, week, view) {
+    const isMe = (t) => t.league.slug === league.slug && t.team.id === team.id;
+    const g = view.games.find((x) => x.teams.some(isMe));
+    if (!g) {
+      const bye = view.byes.some((b) => isMe(b.t));
+      return `
+        <div class="week-score bye">
+          ${bye ? '<span class="wl bye">B</span>' : ''}
+          <div class="ws-main">
+            <span class="ws-label">Week ${week} · ${bye ? 'Round 1 bye' : 'Playoffs'}</span>
+            <span class="ws-opp">${bye ? `Plays in the league final, Week ${PLAYOFF_ROUNDS.round2}` : 'Matchup depends on the round before'}</span>
+          </div>
+        </div>`;
+    }
+    const me = g.teams.find(isMe);
+    const opps = g.teams.filter((t) => t !== me);
+    const chance = view.chances(g);
+    const place = g.order && (g.low ? g.order.length - g.order.indexOf(me) : g.order.indexOf(me) + 1);
+    const live = week === view.currentWeek;
+    const state = g.order ? 'Final' : live ? 'Live' : 'Projected';
+    return `
+      <div class="week-score ${g.order ? (place === 1 ? 'W' : 'L') : live ? 'now' : 'proj'}">
+        <div class="ws-main">
+          <span class="ws-label">Week ${week} · ${esc(g.title)} · ${state}</span>
+          ${opps.map((t) => `<a class="ws-opp" href="#/${t.league.slug}/rosters?team=${t.team.id}&week=${week}">vs ${teamLogo(t.team, t.league, 'avatar xs')}<span>${esc(t.team.name)}</span></a>`).join('')}
+          ${g.slots.map((label) => `<span class="ws-opp">vs <span>${esc(label)}</span></span>`).join('')}
+        </div>
+        <span class="ws-pts">${place ? ordinal(place) : chance ? `${oddsPct(chance.get(me))}<small>to win</small>` : ''}</span>
+        <a class="ws-go" href="${playoffMatchupHref(g.key, week)}" aria-label="View the Week ${week} matchup"><span>View<span class="ws-go-more"> matchup</span></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>`;
+  }
+
   // The selected week's cards: the in-league game, or the bye matchup in its place, then the cross-league game.
-  function weekScores(league, team, week, results, cross) {
+  // playoff: the week's playoff games (loadPlayoffWeek), from Week 15 on.
+  function weekScores(league, team, week, results, cross, playoff) {
     const game = (results.get(team.id) || []).find((r) => r.week === week);
     const live = week === league.currentWeek;
     const shared = { week, live };
@@ -6009,10 +5977,12 @@
         linkLabel: `View the week ${week} matchup against ${x.opp.team.name}`,
       });
     };
-    const others = games.filter((x) => !x.bye).map((x) => crossCardFor(x, 'Cross-league'));
+    const others = playoff ? [] : games.filter((x) => !x.bye).map((x) => crossCardFor(x, 'Cross-league'));
     const byeGame = games.find((x) => x.bye);
     let first;
-    if (game && game.opp) {
+    if (playoff) {
+      first = playoffScoreCard(league, team, week, playoff);
+    } else if (game && game.opp) {
       first = scoreCard({
         ...shared,
         label: 'In-league',
@@ -6208,7 +6178,9 @@
 
   async function renderRosters(league, body, params, token) {
     const week = clampWeek(league, params.get('week'));
-    const [rosters, results, cross] = await Promise.all([
+    const [playoff, rosters, results, cross] = await Promise.all([
+      !ARCHIVE && week > LAST_REGULAR_WEEK
+        ? loadPlayoffWeek(week).catch((err) => { console.warn('Playoff matchups unavailable', err); return null; }) : null,
       ESPN.getRosters(league, week),
       ESPN.getResults(league),
       lockedStandings().then((file) => (file ? lockedCrossSchedules(file) : crossSchedules())).catch((err) => {
@@ -6297,7 +6269,7 @@
       ${logoPanel(team, league)}
       ${note ? `<p class="fineprint week-note">${esc(note)}</p>` : ''}
       <section class="panel week-panel">
-        ${weekScores(league, team, week, results, cross)}
+        ${weekScores(league, team, week, results, cross, playoff)}
       </section>
       ${teamScore(league, team, week, results, startersPts, startersProj)}
       <div class="panel">
@@ -6615,6 +6587,10 @@
       return;
     }
     const week = clampWeek(league, params.get('week'));
+    if (!ARCHIVE && week > LAST_REGULAR_WEEK) {
+      await renderPlayoffWeek(league, week, body, token, params, keepOpen);
+      return;
+    }
     const [data, results, overall] = await Promise.all([
       ESPN.getMatchups(league, week),
       ESPN.getResults(league).catch((err) => { console.warn('Past results unavailable', err); return null; }),
@@ -6678,6 +6654,125 @@
           refreshTimer = setTimeout(tick, LIVE_REFRESH_MS);
         }
       }, LIVE_REFRESH_MS);
+    }
+  }
+
+  // ---------- this season's playoff matchups ----------
+  // ESPN pairs its own playoff games, which aren't the league's, so Weeks 15-17 are built from the seeds and the
+  // scores so far (playoffSlate in js/season.js). Weeks 15 and 16 are on each league's Matchups tab; Week 17, between the leagues, is on
+  // Cross-League. Game keys match the bracket tabs' details ("lab-rats:r1", "cup", "p5"), which link here.
+
+  // Everything a playoff week's page needs: its games, and each team's score, projection and lineup that week.
+  async function loadPlayoffWeek(week) {
+    const [{ week: currentWeek, entries }, leagues] = await Promise.all([seasonEntries(), loadAllLeagues()]);
+    const [{ scoresByWeek, scoreIn }, rosters, ahead] = await Promise.all([
+      bracketScores(currentWeek),
+      Promise.all(leagues.map((l) => ESPN.getRosters(l, week))),
+      week > currentWeek ? playoffScores(leagues, week) : null, // projections only
+    ]);
+    const { weeks, byes } = playoffSlate(entries, scoreIn);
+    const key = (t) => `${t.league.slug}:${t.team.id}`;
+    const scoreOf = ahead ? (t) => ahead.get(key(t)) : scoreIn(week);
+    const lineups = new Map(leagues.flatMap((l, i) => [...rosters[i].byTeam].map(([id, lineup]) => [`${l.slug}:${id}`, lineup])));
+    const side = (t, done) => {
+      const s = scoreOf(t) || { score: 0, proj: 0 };
+      return { team: t.team, league: t.league, seed: t.seed, week, score: s.score, proj: done ? null : s.proj, lineup: lineups.get(key(t)) || null };
+    };
+    // Each team's chance to finish with the top score, until the game is final or while a team is undecided.
+    const chances = (g) => (g.order || g.slots.length || g.teams.some((t) => !scoreOf(t)) ? null : groupChances(g.teams, scoreOf));
+    return { week, currentWeek, games: weeks[week], byes: week === PLAYOFF_ROUNDS.round1 ? byes : [], scoresByWeek, scoreOf, side, chances, seedsSet: seedsFinal(entries, currentWeek) };
+  }
+
+  // A game of three or four teams, or one still waiting on a team: every team with its score, projection and chance.
+  function playoffGroupCard(g, view, openIds) {
+    const id = playoffCardId(g.key);
+    const chances = view.chances(g);
+    const started = g.teams.some((t) => (view.scoreOf(t) || {}).started);
+    const value = (t) => { const s = view.scoreOf(t) || { score: 0, proj: 0 }; return started ? Math.max(s.proj, s.score) : s.proj; };
+    const ranked = g.order ? (g.low ? g.order.slice().reverse() : g.order) : g.teams.slice().sort((a, b) => value(b) - value(a));
+    const marked = g.order ? g.order[0] : null;
+    const sides = ranked.map((t) => view.side(t, !!g.order));
+    const icon = g.key === 'cup' ? 'grand-champion' : g.key === 'bowl' ? 'ultimate-loser' : '';
+    const row = (t, k) => {
+      const s = sides[k];
+      const c = chances && chances.get(t);
+      return `
+        <div class="xf-row xfl-row ${t === marked ? 'marked' : ''}" style="--accent:var(--${t.league.theme})">
+          ${teamLogo(t.team, t.league, 'avatar')}
+          <div class="side-id">
+            <span class="xl-badges">${g.order && g.place ? `<span class="seed" title="Finished ${ordinal(g.place + k)} overall">${ordinal(g.place + k)}</span>` : `<span class="seed" title="League seed">#${t.seed}</span>`}${g.cfg ? '' : leagueChip(LEAGUES.find((l) => l.slug === t.league.slug))}</span>
+            <a class="side-name" href="#/${t.league.slug}/rosters?team=${t.team.id}&week=${view.week}">${esc(t.team.name)}</a>
+            <span class="side-owner">${esc(t.team.owner)} · ${record(t.team)}</span>
+          </div>
+          <span class="xfl-score"><span class="score">${f2(s.score)}</span><span class="proj">${g.order ? 'Final' : `Proj <b>${f1(s.proj)}</b>`}</span></span>
+          ${c != null ? `<span class="xfl-chance"><b>${oddsPct(c)}</b><small>to win</small></span>` : ''}
+          ${c != null ? `<span class="xfl-bar" aria-hidden="true"><i style="width:${(c * 100).toFixed(1)}%"></i></span>` : ''}
+        </div>`;
+    };
+    return `
+      <article class="matchup cross xf xf-live ${g.key === 'cup' ? 'xf-cup' : g.key === 'bowl' ? 'xf-bowl' : ''}" data-id="${id}">
+        <h3 class="xf-title">${icon ? `<img src="assets/img/champs/${icon}.png" alt="" width="26" height="26">` : ''}<span>${esc(g.title)}<small>${esc(g.note[0].toUpperCase() + g.note.slice(1))}</small></span></h3>
+        <div class="xf-rows">${ranked.map(row).join('')}${g.slots.map((label) => `<p class="road-slot xfl-slot">${esc(label)}</p>`).join('')}</div>
+        <p class="prob-label">${g.order ? 'Final' : view.week > view.currentWeek ? 'Upcoming' : started ? 'Live' : 'Not started'}</p>
+        ${sides.some((s) => s.lineup) ? lineupToggle({ id }, openIds, sides.map((s) => lineupColumn(s, s.league)).join(''), 'xf-lineups') : ''}
+      </article>`;
+  }
+
+  // One playoff week: a league's games (Round 1 and the league finals), or with no league, Week 17's finals.
+  async function renderPlayoffWeek(league, week, body, token, params, keepOpen) {
+    const view = await loadPlayoffWeek(week);
+    if (token !== renderToken) return;
+    const { currentWeek } = view;
+    const openIds = keepOpen || new Set();
+    const games = view.games.filter((g) => !league || !g.cfg || g.cfg.slug === league.slug);
+    const href = (w) => (league ? `#/${league.slug}/matchups?week=${w}` : `#/cross-league?week=${w}`);
+
+    // Two decided teams get the usual head-to-head card; anything else, the group card.
+    const card = (g) => {
+      if (g.teams.length !== 2 || g.slots.length) return playoffGroupCard(g, view, openIds);
+      const [a, b] = g.teams;
+      const c = view.chances(g);
+      const winner = g.order ? (g.low ? g.order[1] : g.order[0]) : null;
+      const going = new Map(g.teams.map((t) => [t.team.id, { wins: t.team.wins, losses: t.team.losses, ties: t.team.ties || 0, rank: t.seed }]));
+      const game = { id: playoffCardId(g.key), home: view.side(a, !!winner), away: view.side(b, !!winner), decided: !!winner,
+        winner: winner && (winner === a ? 'home' : 'away'), prob: winner ? (winner === a ? 1 : 0) : c ? c.get(a) : 0.5 };
+      return `<h2 class="section-label">${esc(g.title)} · ${esc(g.note)}</h2>${matchupCard(game, league, false, null, openIds, going, new Map())}`;
+    };
+    const byeCard = ({ t }) => {
+      const s = view.scoreOf(t);
+      const going = new Map([[t.team.id, t.team]]);
+      return matchupCard({ id: `bye${t.seed}`, bye: true, home: view.side(t, s && !s.open), byeState: week > currentWeek ? 'upcoming' : s && !s.open ? 'final' : 'live' },
+        league, false, null, openIds, going, new Map());
+    };
+    const byes = league ? view.byes.filter((b) => b.cfg.slug === league.slug) : [];
+    const list = league && week === PLAYOFF_ROUNDS.cup
+      ? `<div class="state"><strong>Week ${week}'s finals are between the leagues.</strong><span><a href="#/cross-league?week=${week}">See them on Cross-League</a></span></div>`
+      : games.map(card).join('') + (byes.length ? `<h2 class="section-label">On bye · seeds 1 and 2 play in the league final</h2>${byes.map(byeCard).join('')}` : '');
+    const status = (view.seedsSet ? '' : 'Projected matchups, if the season ended today. ')
+      + (week > currentWeek ? 'Teams fill in as earlier rounds finish.' : week < currentWeek ? 'Final scores.' : 'Live scores and projections. Refreshes every minute.');
+    body().innerHTML = `
+      <div class="matchups-bar">
+        <p class="muted">${status} Numbers are league playoff seeds.</p>
+        ${league && week !== PLAYOFF_ROUNDS.cup ? lineupViewSwitch() : ''}
+        <label class="select">
+          <span class="sr-only">Choose week</span>
+          <select id="week-select">${league ? weekOptions(league, week) : SHEET.weeks.map((w) => `<option value="${w}">Week ${w}</option>`).join('') + playoffWeekOptions([17], week)}</select>
+        </label>
+      </div>
+      <div class="matchup-list">${list}</div>`;
+    body().querySelector('#week-select').addEventListener('change', (e) => { location.hash = href(e.target.value); });
+    bindToggles(body());
+    // Recaps link by team: find that team's game.
+    const teamId = params.get('team');
+    const teamGame = teamId && league && games.find((g) => g.teams.some((t) => String(t.team.id) === teamId));
+    if (!keepOpen) focusGame(params.get('game') || (teamGame && playoffCardId(teamGame.key)));
+    if (week === currentWeek) {
+      refreshWhileLive(view.scoresByWeek, token, async () => {
+        const open = new Set([...document.querySelectorAll('.matchup .toggle[aria-expanded="true"]')].map((b) => b.closest('.matchup').dataset.id));
+        const y = window.scrollY;
+        await renderPlayoffWeek(league, week, body, token, params, open);
+        window.scrollTo(0, y);
+      }, true);
     }
   }
 
@@ -6966,6 +7061,10 @@
         return;
       }
       let week = Number(params.get('week')) || currentWeek;
+      if (!ARCHIVE && week === PLAYOFF_ROUNDS.cup) {
+        await renderPlayoffWeek(null, week, body, token, params, keepOpen);
+        return;
+      }
       if (!weeks.includes(week)) week = weeks.reduce((a, b) => (Math.abs(b - week) < Math.abs(a - week) ? b : a));
 
       const [sheet, weekData, records, overall] = await Promise.all([
@@ -7032,7 +7131,7 @@
         if (linked) crossOpen.add(Number(linked[1])); // a link from This Week opens its game's section
       }
       const options = weeks.map((w) => `<option value="${w}" ${w === week ? 'selected' : ''}>Week ${w}${w === currentWeek ? ' · current' : ''}</option>`).join('')
-        + (ARCHIVE ? playoffWeekOptions([17], week) : '');
+        + playoffWeekOptions([17], week);
       const html = sections.map((sec, si) => {
         const names = sec.bye
           ? '<span>Bye-week matchups</span>'
