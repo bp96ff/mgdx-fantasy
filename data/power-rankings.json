@@ -1,21 +1,21 @@
 {
  "season": 2026,
- "week": 14,
- "calculatedAt": "2026-12-08T09:30:30.613Z",
+ "week": 15,
+ "calculatedAt": "2026-12-15T17:58:40.110Z",
  "sims": 10000,
  "weeklySD": 24.7,
  "odds": {
   "genomic-gerbils:1": {
    "playoffs": 1,
    "bye": 0,
-   "title": 0.1316,
-   "grand": 0.0304
+   "title": 0.0593,
+   "grand": 0.012
   },
   "genomic-gerbils:2": {
    "playoffs": 1,
    "bye": 0,
-   "title": 0.0733,
-   "grand": 0.0141
+   "title": 0.144,
+   "grand": 0.0278
   },
   "genomic-gerbils:3": {
    "playoffs": 0,
@@ -37,9 +37,9 @@
   },
   "genomic-gerbils:6": {
    "playoffs": 1,
-   "bye": 0.3413,
-   "title": 0.1337,
-   "grand": 0.0244
+   "bye": 0,
+   "title": 0.0501,
+   "grand": 0.0085
   },
   "genomic-gerbils:7": {
    "playoffs": 0,
@@ -50,20 +50,20 @@
   "genomic-gerbils:8": {
    "playoffs": 1,
    "bye": 1,
-   "title": 0.4581,
-   "grand": 0.1407
+   "title": 0.4743,
+   "grand": 0.1516
   },
   "genomic-gerbils:9": {
    "playoffs": 1,
-   "bye": 0.6587,
-   "title": 0.2033,
-   "grand": 0.04
+   "bye": 1,
+   "title": 0.2723,
+   "grand": 0.0578
   },
   "lab-rats:1": {
    "playoffs": 1,
    "bye": 1,
-   "title": 0.3044,
-   "grand": 0.0643
+   "title": 0.2817,
+   "grand": 0.0548
   },
   "lab-rats:11": {
    "playoffs": 0,
@@ -74,44 +74,44 @@
   "lab-rats:12": {
    "playoffs": 1,
    "bye": 1,
-   "title": 0.3979,
-   "grand": 0.1041
+   "title": 0.4128,
+   "grand": 0.1177
   },
   "lab-rats:2": {
-   "playoffs": 0.5033,
+   "playoffs": 0,
    "bye": 0,
-   "title": 0.0497,
-   "grand": 0.0127
+   "title": 0,
+   "grand": 0
   },
   "lab-rats:3": {
-   "playoffs": 0.142,
+   "playoffs": 0,
    "bye": 0,
-   "title": 0.0148,
-   "grand": 0.0038
+   "title": 0,
+   "grand": 0
   },
   "lab-rats:4": {
-   "playoffs": 0.0037,
+   "playoffs": 0,
    "bye": 0,
-   "title": 0.0001,
+   "title": 0,
    "grand": 0
   },
   "lab-rats:5": {
-   "playoffs": 0.3887,
+   "playoffs": 1,
    "bye": 0,
-   "title": 0.0271,
-   "grand": 0.0043
+   "title": 0.0468,
+   "grand": 0.0074
   },
   "lab-rats:6": {
-   "playoffs": 0.9999,
+   "playoffs": 1,
    "bye": 0,
-   "title": 0.105,
-   "grand": 0.0234
+   "title": 0.0764,
+   "grand": 0.0145
   },
   "lab-rats:7": {
-   "playoffs": 0.9624,
+   "playoffs": 1,
    "bye": 0,
-   "title": 0.101,
-   "grand": 0.0232
+   "title": 0.1823,
+   "grand": 0.0397
   },
   "molecular-mice:1": {
    "playoffs": 0,
@@ -122,26 +122,26 @@
   "molecular-mice:10": {
    "playoffs": 1,
    "bye": 0,
-   "title": 0.0965,
-   "grand": 0.0227
+   "title": 0.0618,
+   "grand": 0.0143
   },
   "molecular-mice:2": {
    "playoffs": 1,
-   "bye": 0.4261,
-   "title": 0.1391,
-   "grand": 0.0276
+   "bye": 0,
+   "title": 0.0596,
+   "grand": 0.0115
   },
   "molecular-mice:3": {
    "playoffs": 1,
    "bye": 1,
-   "title": 0.4893,
-   "grand": 0.168
+   "title": 0.4914,
+   "grand": 0.1637
   },
   "molecular-mice:4": {
    "playoffs": 1,
-   "bye": 0.5739,
-   "title": 0.1414,
-   "grand": 0.0245
+   "bye": 1,
+   "title": 0.2101,
+   "grand": 0.0368
   },
   "molecular-mice:5": {
    "playoffs": 0,
@@ -150,16 +150,16 @@
    "grand": 0
   },
   "molecular-mice:7": {
-   "playoffs": 0.084,
+   "playoffs": 0,
    "bye": 0,
-   "title": 0.0061,
-   "grand": 0.0018
+   "title": 0,
+   "grand": 0
   },
   "molecular-mice:8": {
-   "playoffs": 0.916,
+   "playoffs": 1,
    "bye": 0,
-   "title": 0.1276,
-   "grand": 0.0354
+   "title": 0.1771,
+   "grand": 0.0424
   },
   "molecular-mice:9": {
    "playoffs": 0,
@@ -169,27 +169,27 @@
   },
   "research-rodents:1": {
    "playoffs": 1,
-   "bye": 0.0396,
-   "title": 0.1188,
-   "grand": 0.029
+   "bye": 0,
+   "title": 0.1191,
+   "grand": 0.0277
   },
   "research-rodents:2": {
    "playoffs": 1,
    "bye": 0,
-   "title": 0.0961,
-   "grand": 0.0206
+   "title": 0.0648,
+   "grand": 0.0139
   },
   "research-rodents:3": {
    "playoffs": 1,
    "bye": 1,
-   "title": 0.2994,
-   "grand": 0.064
+   "title": 0.2836,
+   "grand": 0.0558
   },
   "research-rodents:4": {
    "playoffs": 1,
    "bye": 0,
-   "title": 0.1222,
-   "grand": 0.029
+   "title": 0.1377,
+   "grand": 0.0355
   },
   "research-rodents:5": {
    "playoffs": 0,
@@ -211,9 +211,9 @@
   },
   "research-rodents:8": {
    "playoffs": 1,
-   "bye": 0.9604,
-   "title": 0.3635,
-   "grand": 0.092
+   "bye": 1,
+   "title": 0.3948,
+   "grand": 0.1066
   },
   "research-rodents:9": {
    "playoffs": 0,
