@@ -1712,7 +1712,7 @@ button.react-chip:hover { border-color: var(--accent); }
 .mg-who .eyebrow { margin: 0 0 4px; }
 .mg-who h2 { margin: 0; font: 800 40px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
 .mg-team { margin: 6px 0 0; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.mg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.mg-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
 .mg-tile { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .mg-tile small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .mg-tile b { font: 800 28px/1.05 var(--display); font-variant-numeric: tabular-nums; }

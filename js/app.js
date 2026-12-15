@@ -2109,10 +2109,18 @@
     // ----- headline numbers -----
     const best = done.length ? done.reduce((a, b) => (b.finish < a.finish ? b : a)) : null;
     const titleCount = p.titles.length;
+    // Share of weekly scores at or above a mark: one score a week, past seasons' playoff weeks included.
+    const scored = p.scores.filter((x) => x.pf > 0);
+    const shareTile = (mark) => {
+      const n = scored.filter((x) => x.pf >= mark).length;
+      return [`Games over ${mark}`, scored.length ? `${((n / scored.length) * 100).toFixed(1)}%` : '—', scored.length ? `${n} of ${scored.length} games` : 'No games yet'];
+    };
     const tiles = [
       ['Seasons', p.seasons, `Since ${first}`],
       ['Overall record', rec(p.w, p.l, p.t), `${pct3(pctOf(p.w, p.l, p.t))} win rate`],
       ['Points per game', p.weeks ? f2(p.pts / p.weeks) : '—', 'Regular season'],
+      shareTile(100),
+      shareTile(150),
       ['Playoffs', p.pw + p.pl ? rec(p.pw, p.pl) : '—', p.pw + p.pl ? 'Playoff-bracket games' : 'No playoff games yet'],
       ['League titles', titleCount, [p.grand ? `${p.grand} grand championship${p.grand > 1 ? 's' : ''}` : '', p.losses ? `${p.losses} Ultimate Loser` : ''].filter(Boolean).join(' · ') || (titleCount ? 'League champion' : 'Not yet')],
       ['Best finish', best ? ordinal(best.finish) : '—', best ? `of ${best.of}, ${best.year}` : 'First season in progress'],
@@ -2146,7 +2154,6 @@
     }).join('');
 
     // ----- best and worst weeks -----
-    const scored = p.scores.filter((x) => x.pf > 0);
     const weekList = (list) => list.map((x) => `
       <li><a href="${x.link || '#'}"><b>${f2(x.pf)}</b><span>${x.year} · Week ${x.week}${x.label !== 'Regular season' ? ` · ${esc(x.label)}` : ''}<small>${esc(x.team || '')}</small></span></a></li>`).join('');
     const top = scored.slice().sort((a, b) => b.pf - a.pf).slice(0, 5);
@@ -2213,7 +2220,7 @@
       </table></div>
       ${sortedOpps.length > 10 ? `<button class="toggle mg-show" type="button" aria-expanded="false">Show all ${sortedOpps.length} opponents</button>` : ''}</div>`
         : '<div class="state"><strong>No head-to-head games yet.</strong></div>'}
-      <p class="fineprint">Records are regular season (finished seasons as League History shows them, ${SEASON} as Standings shows it). Finish is the final place after the playoffs, out of every team that season. Best and worst weeks include past seasons’ playoff and Toilet Bowl games. Head to head counts every game against each manager, playoffs included, as Rivalries does; best record and toughest opponent need at least 3 games. Tap a season, week or opponent to see it.</p>`;
+      <p class="fineprint">Records are regular season (finished seasons as League History shows them, ${SEASON} as Standings shows it). Finish is the final place after the playoffs, out of every team that season. Games over 100 and 150 count each week’s score once, and a score of exactly 100 or 150 counts. They include past seasons’ playoff and Toilet Bowl games, as do best and worst weeks. Head to head counts every game against each manager, playoffs included, as Rivalries does; best record and toughest opponent need at least 3 games. Tap a season, week or opponent to see it.</p>`;
     bind();
     const more = body().querySelector('.mg-show');
     if (more) more.addEventListener('click', () => {
